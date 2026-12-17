@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import hashlib
 import os
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
-from flask import Flask, current_app, jsonify, render_template, send_from_directory
+from flask import Flask, current_app, jsonify, render_template, send_from_directory, url_for
 
-from .indicators import derive, evaluate, is_alt_season
+from . import og_image, seo
+from .indicators import BREADTH_COINS, MIN_BREADTH_COINS, derive, evaluate, is_alt_season
 from .scheduler import next_pull_time
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S UTC"
@@ -43,12 +46,74 @@ def _health(service, now: datetime) -> tuple[str, dict]:
     return status, checks
 
 
+def _market_view(service, now: datetime) -> dict:
+    """Values, condition rows and verdict from the current snapshot (rows show "—" without data)."""
+    snap = service.cache.snapshot()
+    values = derive(snap.data) if snap.ready else derive({})
+    stale = snap.stale_sources(now, current_app.config["STALE_AFTER_HOURS"]) if snap.ready else set()
+    rows = evaluate(values, stale)
+    return {
+        "snap": snap,
+        "values": values,
+        "stale": stale,
+        "rows": rows,
+        "met_count": sum(1 for row in rows if row["met"]),
+        "is_alt_season": is_alt_season(rows),
+    }
+
+
+def _pull_times_text(hours: tuple[int, ...]) -> str:
+    times = [f"{h:02d}:00" for h in hours]
+    joined = times[0] if len(times) == 1 else ", ".join(times[:-1]) + " and " + times[-1]
+    return f"{joined} UTC"
+
+
+def _iso_z(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def _version() -> str | None:
     return os.getenv("APP_VERSION") or (os.getenv("RENDER_GIT_COMMIT") or "")[:12] or None
 
 
 def register_routes(app: Flask) -> None:
     static_dir = os.path.join(app.root_path, "static")
+    share_images = og_image.ShareImageCache()
+    asset_versions: dict[str, str] = {}
+
+    def asset_url(filename: str) -> str:
+        """Static URL with a content hash, so browsers fetch a file again only when it changes."""
+        version = asset_versions.get(filename)
+        if version is None:
+            try:
+                with open(os.path.join(static_dir, filename), "rb") as fh:
+                    version = hashlib.md5(fh.read(), usedforsecurity=False).hexdigest()[:10]
+            except OSError:
+                version = ""
+            asset_versions[filename] = version
+        if version:
+            return url_for("static", filename=filename, v=version)
+        return url_for("static", filename=filename)
+
+    @app.context_processor
+    def site_context():
+        snap = _service().cache.snapshot()
+        stamp = int(snap.refreshed_at.timestamp()) if snap.refreshed_at else None
+        site_url = current_app.config["SITE_URL"]
+        return {
+            "site_url": site_url,
+            "og_image_url": site_url + (url_for("og_image", v=stamp) if stamp else url_for("og_image")),
+            "google_analytics_id": current_app.config["GOOGLE_ANALYTICS_ID"],
+            "update_frequency": seo.update_frequency(current_app.config["PULL_TIMES_UTC"]),
+            "asset_url": asset_url,
+        }
+
+    @app.errorhandler(404)
+    def not_found(_error):
+        return render_template(
+            "error.html", page=seo.error_page("Page not found"), heading="Page not found",
+            error="That page doesn't exist.",
+        ), 404
 
     @app.template_filter("number_format")
     def number_format_filter(value):
@@ -65,19 +130,19 @@ def register_routes(app: Flask) -> None:
     def index():
         service = _service()
         snap = service.cache.snapshot()
-        ga_id = current_app.config["GOOGLE_ANALYTICS_ID"]
+        frequency = seo.update_frequency(current_app.config["PULL_TIMES_UTC"])
         if not snap.ready:
             message = "Market data is loading. Please refresh in a minute or two."
+            # Same metadata as the dashboard: crawlers retry a 503 rather than index it.
+            page = seo.home_page(None, None, False, None, frequency)
             response = current_app.make_response(
-                (render_template("error.html", error=message, google_analytics_id=ga_id), 503)
+                (render_template("error.html", page=page, heading="Loading", error=message), 503)
             )
             response.headers["Retry-After"] = "60"
             return response
 
         now = datetime.now(timezone.utc)
-        values = derive(snap.data)
-        stale = snap.stale_sources(now, current_app.config["STALE_AFTER_HOURS"])
-        conditions = evaluate(values, stale)
+        view = _market_view(service, now)
         next_pull = next_pull_time(now, current_app.config["PULL_TIMES_UTC"])
         minutes_until_pull = int((next_pull - now).total_seconds() / 60)
         cache_status = {
@@ -86,32 +151,85 @@ def register_routes(app: Flask) -> None:
             # The template shows "Refreshing..." when this is 0.
             "minutes_until_refresh": 0 if service.cache.refreshing else max(minutes_until_pull, 1),
         }
+        page = seo.home_page(view["values"], view["rows"], view["is_alt_season"], snap.refreshed_at, frequency)
         return render_template(
             "index.html",
-            v=values,
-            conditions=conditions,
-            met_count=sum(1 for row in conditions if row["met"]),
-            is_alt_season=is_alt_season(conditions),
-            stale_sources=stale,
+            page=page,
+            json_ld=seo.json_ld(current_app.config["SITE_URL"], page, snap.refreshed_at),
+            v=view["values"],
+            conditions=view["rows"],
+            met_count=view["met_count"],
+            is_alt_season=view["is_alt_season"],
+            stale_sources=view["stale"],
             cache_status=cache_status,
-            google_analytics_id=ga_id,
         )
+
+    @app.get("/methodology")
+    def methodology():
+        service = _service()
+        now = datetime.now(timezone.utc)
+        view = _market_view(service, now)
+        snap = view["snap"]
+        page = seo.methodology_page()
+        return render_template(
+            "methodology.html",
+            page=page,
+            json_ld=seo.json_ld(current_app.config["SITE_URL"], page),
+            v=view["values"],
+            rows=view["rows"],
+            met_count=view["met_count"],
+            is_alt_season=view["is_alt_season"],
+            refreshed=snap.refreshed_at.strftime("%Y-%m-%d %H:%M UTC") if snap.ready else None,
+            pull_times_formatted=_pull_times_text(current_app.config["PULL_TIMES_UTC"]),
+            breadth_coins=BREADTH_COINS,
+            min_breadth_coins=MIN_BREADTH_COINS,
+        )
+
+    @app.get("/og-image.png", endpoint="og_image")
+    def og_image_png():
+        """Link-preview image with the current verdict (see app/og_image.py)."""
+        service = _service()
+        snap = service.cache.snapshot()
+        config = current_app.config
+        host = urlparse(config["SITE_URL"]).netloc.removeprefix("www.")
+        frequency = seo.update_frequency(config["PULL_TIMES_UTC"])
+        if snap.ready:
+            view = _market_view(service, datetime.now(timezone.utc))
+            png = share_images.get(snap.refreshed_at, lambda: og_image.render(
+                view["rows"], view["is_alt_season"], snap.refreshed_at, host, frequency))
+        else:
+            png = share_images.get(None, lambda: og_image.render(None, False, None, host, frequency))
+        response = current_app.response_class(png, mimetype="image/png")
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
 
     @app.get("/changelog")
     def changelog():
-        return render_template("changelog.html", google_analytics_id=current_app.config["GOOGLE_ANALYTICS_ID"])
+        return render_template("changelog.html", page=seo.changelog_page())
 
     @app.get("/favicon.ico")
     def favicon():
-        return send_from_directory(os.path.join(static_dir, "images"), "icon.svg", mimetype="image/svg+xml")
+        return send_from_directory(os.path.join(static_dir, "images"), "favicon.ico",
+                                   mimetype="image/vnd.microsoft.icon")
 
     @app.get("/robots.txt")
     def robots():
-        return send_from_directory(static_dir, "robots.txt", mimetype="text/plain")
+        response = current_app.response_class(seo.robots_txt(current_app.config["SITE_URL"]), mimetype="text/plain")
+        response.headers["Cache-Control"] = "public, max-age=86400"
+        return response
 
     @app.get("/sitemap.xml")
     def sitemap():
-        return send_from_directory(static_dir, "sitemap.xml", mimetype="application/xml")
+        snap = _service().cache.snapshot()
+        entries = [
+            ("/", _iso_z(snap.refreshed_at) if snap.refreshed_at else None),
+            ("/methodology", seo.METHODOLOGY_UPDATED),
+            ("/changelog", None),
+        ]
+        response = current_app.response_class(
+            seo.sitemap_xml(current_app.config["SITE_URL"], entries), mimetype="application/xml")
+        response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
 
     @app.get("/manifest.json")
     def manifest():
@@ -143,6 +261,7 @@ def register_routes(app: Flask) -> None:
             "version": _version(),
         })
         response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
         return response
 
     @app.get("/status")
@@ -190,4 +309,5 @@ def register_routes(app: Flask) -> None:
             "version": _version(),
         })
         response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
         return response

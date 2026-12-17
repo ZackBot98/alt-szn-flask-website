@@ -1,0 +1,48 @@
+{#- Shared <head> content. Expects `page` (app.seo.PageMeta); optional `json_ld`.
+    site_url, og_image_url, google_analytics_id and asset_url come from the
+    context processor in routes.py. -#}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title }}</title>
+    {%- if page.description %}
+    <meta name="description" content="{{ page.description }}">
+    {%- endif %}
+    {%- if page.robots %}
+    <meta name="robots" content="{{ page.robots }}">
+    {%- endif %}
+    {%- if page.path is not none %}
+    <link rel="canonical" href="{{ site_url }}{{ page.path }}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="The Alt Signal">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:url" content="{{ site_url }}{{ page.path }}">
+    <meta property="og:title" content="{{ page.og_title or page.title }}">
+    <meta property="og:description" content="{{ page.description }}">
+    <meta property="og:image" content="{{ og_image_url }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="The Alt Signal: today's alt season verdict and the five signals behind it">
+    <meta name="twitter:card" content="summary_large_image">
+    {%- endif %}
+
+    <meta name="theme-color" content="#F9FAFB" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="{{ url_for('favicon') }}" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset_url('images/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset_url('images/apple-touch-icon.png') }}">
+    <link rel="manifest" href="{{ url_for('manifest') }}">
+    <link rel="stylesheet" href="{{ asset_url('css/site.css') }}">
+    {%- if json_ld %}
+    <script type="application/ld+json">{{ json_ld|tojson }}</script>
+    {%- endif %}
+    {%- if google_analytics_id %}
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ google_analytics_id }}"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', '{{ google_analytics_id }}');
+    </script>
+    {%- endif %}

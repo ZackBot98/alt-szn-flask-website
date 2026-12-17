@@ -1,12 +1,14 @@
 # Alt Season Indicators Dashboard
 
-A real-time dashboard that tracks and analyzes various cryptocurrency market indicators to determine if we're in an "alt season" - a period when altcoins significantly outperform Bitcoin.
+A dashboard, updated twice a day, that checks five market signals to show whether we're in an "alt season": a period when altcoins as a group outperform Bitcoin.
 
 ## Features
 
 - Five alt season conditions, each with its value, target and whether it is met
 - Context indicators: Bitcoin 30-day change, Bitcoin RSI (14-day), altcoin market cap and dominance
 - Data from CoinGecko and alternative.me, refreshed twice a day (14:00 and 22:00 UTC) in the background
+- A methodology page (`/methodology`) explaining each signal, its target and its data source
+- Link previews that show the current verdict (`/og-image.png`, regenerated after each refresh)
 - TradingView charts, dark/light mode, mobile layout
 
 ## Indicator Logic
@@ -68,8 +70,12 @@ app/
   indicators.py   # indicator definitions, alt season conditions
   cache.py        # snapshot cache with on-disk copy
   scheduler.py    # background refresher (pull schedule)
-  routes.py       # pages, /healthz, /status, robots/sitemap/manifest
-  templates/  static/
+  routes.py       # pages, /healthz, /status, robots/sitemap/manifest, share image
+  seo.py          # page titles, descriptions, JSON-LD, sitemap, robots.txt
+  og_image.py     # 1200x630 link-preview image (Pillow)
+  assets/         # tailwind.css (stylesheet source), fonts for the share image (Inter, OFL)
+  templates/      # _head.html and _footer.html are shared by every page
+  static/         # css/site.css is built from assets/tailwind.css (see below)
 wsgi.py           # WSGI entry point (wsgi:app)
 gunicorn.conf.py  # 1 worker x 8 threads (see file for why)
 render.yaml       # Render Blueprint
@@ -88,6 +94,15 @@ gunicorn -c gunicorn.conf.py wsgi:app
 python -m pytest tests -q
 ```
 
+### Styles
+
+Pages use Tailwind CSS v3, compiled to `app/static/css/site.css` and committed, so Render needs no Node build. After adding or changing Tailwind classes in a template, rebuild it (CI fails if it is out of date):
+
+```bash
+npm ci
+npm run build:css
+```
+
 ## Deploying on Render
 
 `render.yaml` defines one web service (`altsignal-web`, Python 3.12, Starter plan):
@@ -101,9 +116,10 @@ python -m pytest tests -q
 
 1. In Render: **New > Blueprint**, pick this repository; it reads `render.yaml`.
 2. When prompted, set `COINGECKO_API_KEY` (and `GOOGLE_ANALYTICS_ID` if used).
-3. Deploy, then check `https://<service>.onrender.com/healthz` until `"data": "ok"` (the first refresh takes a few minutes) and open `/`.
-4. **Custom domain**: in the service's Settings > Custom Domains add `thealtsignal.com` and `www.thealtsignal.com`, then create the DNS records Render shows at your DNS provider. Render issues the TLS certificates.
+3. Deploy, then check `https://<service>.onrender.com/healthz` until `"data": "ok"` (the first refresh takes a few seconds) and open `/`.
+4. **Custom domain**: in the service's Settings > Custom Domains add `thealtsignal.com` and `www.thealtsignal.com`, then create the DNS records Render shows at your DNS provider. Render issues the TLS certificates. `SITE_URL` (default `https://www.thealtsignal.com`) must be the address the site is served at, since canonical links, the sitemap and link previews use it.
 5. Once the domain serves from Render, disable the PythonAnywhere web app.
+6. **Search engines**: in Google Search Console (and Bing Webmaster Tools) verify the domain and submit `https://www.thealtsignal.com/sitemap.xml`.
 
 ### Environment variables
 
@@ -111,6 +127,7 @@ python -m pytest tests -q
 | --- | --- | --- |
 | `COINGECKO_API_KEY` | none | CoinGecko Demo API key (secret) |
 | `GOOGLE_ANALYTICS_ID` | none | GA measurement ID; analytics tag omitted if unset |
+| `SITE_URL` | `https://www.thealtsignal.com` | Public address used for canonical links, the sitemap and link previews |
 | `PULL_TIMES_UTC` | `14,22` | Scheduled pull hours (UTC) |
 | `TRUSTED_PROXY_COUNT` | `0` (`1` on Render) | Proxies whose `X-Forwarded-*` headers are trusted |
 | `CACHE_SNAPSHOT_PATH` | `/tmp/altsignal-cache.json` | On-disk copy of the last data |
@@ -122,9 +139,21 @@ python -m pytest tests -q
 - `/healthz`: liveness plus data state, last refresh time and deployed commit.
 - `/status`: health checks, pull schedule, cache details and API usage (counts reset when the app restarts).
 
+Both send `X-Robots-Tag: noindex` so they stay out of search results.
+
+## Search and sharing
+
+- **Titles and descriptions**: the dashboard's description states the current verdict and key values ("Not alt season: 1 of 5 signals met on 17 Dec 2026. BTC dominance 66.1% ..."), kept under 160 characters. Wording lives in `app/seo.py`.
+- **Link previews**: Open Graph and Twitter card tags on every page. `og:image` points to `/og-image.png?v=<last refresh>`, so X, Telegram and others fetch a fresh image after each update instead of a cached one.
+- **Structured data**: JSON-LD `WebSite` and `Organization` (site name and logo in search results) plus a `WebPage` with `dateModified` set to the last refresh. No ratings or reviews: Google treats invented ones as spam.
+- **Crawling**: `/robots.txt` and `/sitemap.xml` are generated from `SITE_URL`; the sitemap lists the three pages, with the dashboard's `lastmod` set to the last refresh. Unknown URLs return a real 404 marked `noindex`. While data is loading the dashboard returns 503 with `Retry-After`, which crawlers retry rather than index.
+- **Speed**: one 19 KB stylesheet instead of the Tailwind development CDN script, and a small favicon (`favicon.ico`, PNG icons generated from `static/images/icon.svg`) instead of the 2.4 MB SVG.
+- **Changelog**: its entries are in an embedded Notion page, which search engines do not index as part of `/changelog`. Writing the entries into the template would let them count.
+
 ## Links
 
 - [Buy Me a Coffee](https://buymeacoffee.com/thealtsignal)
-- [Alt Season Indicators](https://thealtsignal.com/alt-season-indicators)
-- [Changelog](https://thealtsignal.com/changelog)
+- [The Alt Signal](https://www.thealtsignal.com/)
+- [How it works](https://www.thealtsignal.com/methodology)
+- [Changelog](https://www.thealtsignal.com/changelog)
 - [Alt Season Telegram Channel](https://t.me/thealtsignal)

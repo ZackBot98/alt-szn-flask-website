@@ -91,8 +91,12 @@ def test_status_json(make_app):
     ("/robots.txt", "text/plain"),
     ("/sitemap.xml", "application/xml"),
     ("/manifest.json", "application/json"),
-    ("/favicon.ico", "image/svg+xml"),
+    ("/favicon.ico", "image/vnd.microsoft.icon"),
     ("/static/images/icon.svg", "image/svg+xml"),
+    ("/static/images/icon-512.png", "image/png"),
+    ("/static/css/site.css", "text/css"),
+    ("/og-image.png", "image/png"),
+    ("/methodology", "text/html"),
 ])
 def test_static_routes(make_app, path, mimetype):
     resp = make_app().test_client().get(path)
@@ -226,3 +230,10 @@ def test_client_returns_none_on_error_and_respects_budget():
     assert client.get("global") is None
     assert client.get("global") is None  # budget of 1 used up
     assert session.calls == 1
+
+
+def test_signal_badges_follow_the_condition(make_app):
+    # ETH/BTC 0.0345 is below its 0.07 target: its badge must not use the "met" green.
+    body = make_app().test_client().get("/").get_data(as_text=True)
+    eth_card = body[body.index("ETH/BTC Ratio</h2>"):body.index("Target for Alt Season: > 0.07")]
+    assert "bg-red-100" in eth_card and "bg-green-100" not in eth_card

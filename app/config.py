@@ -42,6 +42,9 @@ def load_config() -> dict:
         "FEAR_GREED_API": "https://api.alternative.me/fng/",
         "COINGECKO_API_KEY": (os.getenv("COINGECKO_API_KEY") or "").strip() or None,
         "GOOGLE_ANALYTICS_ID": (os.getenv("GOOGLE_ANALYTICS_ID") or "").strip() or None,
+        # Public address of the site, used for canonical links, the sitemap and
+        # share previews. Search engines and social sites only see this host.
+        "SITE_URL": (os.getenv("SITE_URL") or "https://www.thealtsignal.com").strip().rstrip("/"),
         # Scheduled pulls (UTC hours). A refresh costs 7 CoinGecko calls, so even
         # hourly pulls (~5,000 calls/month) fit the Demo plan.
         "PULL_TIMES_UTC": pull_times,

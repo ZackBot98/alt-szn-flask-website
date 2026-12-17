@@ -19,3 +19,18 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Run test suite
         run: python -m pytest tests -q
+
+  css:
+    # The built stylesheet is committed (Render runs no Node build), so check
+    # it matches the templates.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build:css
+      - name: Built CSS is up to date
+        run: git diff --exit-code app/static/css/site.css || (echo "Run 'npm run build:css' and commit app/static/css/site.css" && exit 1)

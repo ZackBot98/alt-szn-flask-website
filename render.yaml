@@ -4,7 +4,7 @@ services:
     runtime: python
     # Starter (always on), not free: a free instance sleeps after 15 idle
     # minutes, so the 14:00/22:00 UTC pulls would not run and every wake-up
-    # would spend a full refresh (~75 CoinGecko calls) of the monthly budget.
+    # would start with a fresh data pull.
     plan: starter
     buildCommand: pip install -r requirements.txt
     # One worker with threads; see gunicorn.conf.py for why.
@@ -16,6 +16,9 @@ services:
         value: 3.12.13
       - key: TRUSTED_PROXY_COUNT
         value: "1"
+      # Public address: canonical links, sitemap and link previews use it.
+      - key: SITE_URL
+        value: https://www.thealtsignal.com
       # Secrets: `sync: false` makes Render ask for each value when the
       # Blueprint is created.
       - key: COINGECKO_API_KEY

@@ -40,4 +40,7 @@ log/
 
 # Virtual Environment
 venv/
-ENV/ 
+ENV/
+
+# Node (CSS build)
+node_modules/

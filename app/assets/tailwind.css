@@ -1,0 +1,43 @@
+/* Source for app/static/css/site.css: `npm run build:css` (see README). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    .card {
+        @apply bg-white dark:bg-gray-800 rounded-md shadow-sm p-3 hover:shadow transition-shadow duration-300 overflow-hidden min-h-[300px] dark:border dark:border-gray-700;
+    }
+    .metric-value {
+        @apply text-base font-bold text-gray-800 dark:text-gray-200;
+    }
+    .metric-target {
+        @apply text-[10px] text-gray-600 dark:text-gray-400 mt-0.5;
+    }
+    .chart-container {
+        @apply w-full h-[200px] mt-1 relative overflow-hidden;
+    }
+    .tradingview-chart {
+        @apply absolute inset-0 w-full h-full;
+    }
+    .checklist-transition {
+        @apply transition-all duration-200 ease-in-out;
+    }
+}
+
+html, body {
+    overflow-x: hidden;
+    position: relative;
+    width: 100%;
+}
+
+/* Make sure all content respects container width */
+* {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Ensure TradingView charts don't overflow */
+.chart-container {
+    max-width: 100vw;
+    overflow: hidden;
+}
