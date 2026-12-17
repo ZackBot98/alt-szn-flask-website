@@ -28,23 +28,32 @@ def _env_hours(name: str, default: str) -> tuple[int, ...]:
     return tuple(hours)
 
 
+def _max_gap_hours(hours: tuple[int, ...]) -> int:
+    """Longest wait between consecutive scheduled pulls, wrapping past midnight."""
+    ordered = sorted(hours)
+    gaps = [b - a for a, b in zip(ordered, ordered[1:])] + [ordered[0] + 24 - ordered[-1]]
+    return max(gaps)
+
+
 def load_config() -> dict:
+    pull_times = _env_hours("PULL_TIMES_UTC", "14,22")
     return {
         "COINGECKO_API_URL": "https://api.coingecko.com/api/v3/",
         "FEAR_GREED_API": "https://api.alternative.me/fng/",
         "COINGECKO_API_KEY": (os.getenv("COINGECKO_API_KEY") or "").strip() or None,
         "GOOGLE_ANALYTICS_ID": (os.getenv("GOOGLE_ANALYTICS_ID") or "").strip() or None,
-        # Scheduled pulls (UTC hours). Two a day keeps a full refresh (~75
-        # CoinGecko calls, mostly volume pages) well inside the Demo plan.
-        "PULL_TIMES_UTC": _env_hours("PULL_TIMES_UTC", "14,22"),
+        # Scheduled pulls (UTC hours). A refresh costs 7 CoinGecko calls, so even
+        # hourly pulls (~5,000 calls/month) fit the Demo plan.
+        "PULL_TIMES_UTC": pull_times,
+        # Data is stale once it is older than the longest gap between pulls
+        # plus an hour's grace (17h for 14:00/22:00: the 22:00 data is
+        # legitimately 16 hours old just before the 14:00 pull).
+        "STALE_AFTER_HOURS": _max_gap_hours(pull_times) + 1,
         # CoinGecko Demo plan: 30 calls/minute, 10,000 calls/month.
         "MAX_REQUESTS_PER_MINUTE": _env_int("COINGECKO_MAX_PER_MINUTE", 30),
         "MAX_MONTHLY_API_CALLS": _env_int("COINGECKO_MONTHLY_LIMIT", 10000),
         "SAFETY_MARGIN": 0.8,
         "REQUEST_TIMEOUT_SECONDS": 10,
-        # Data older than this is reported stale by /status and /healthz
-        # (one missed pull plus an hour's grace).
-        "STALE_AFTER_HOURS": 13,
         # Minutes to wait before retrying a refresh that got no data at all.
         "REFRESH_RETRY_MINUTES": _env_int("REFRESH_RETRY_MINUTES", 15),
         # The last good data is written here so a restarted worker serves it

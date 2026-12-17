@@ -4,165 +4,58 @@ A real-time dashboard that tracks and analyzes various cryptocurrency market ind
 
 ## Features
 
-- Real-time market data from CoinGecko API
-- Multiple indicator tracking:
-  - Bitcoin Dominance
-  - ETH/BTC Ratio
-  - Fear & Greed Index
-  - Bitcoin RSI (14-day)
-  - Top 10 Altcoin Performance (30-day)
-  - Altcoin Volume Dominance (24h)
-  - Altcoin Market Cap Dominance
-  - BTC Monthly ROI (30-day)
-- Background refresh twice a day (14:00 and 22:00 UTC), served from memory
-- Intelligent rate limiting (30 calls/minute)
-- Stablecoin exclusion for accurate altcoin metrics
-- Server-side caching to respect API limits
-- Dark/Light mode support
-- Mobile responsive design
+- Five alt season conditions, each with its value, target and whether it is met
+- Context indicators: Bitcoin 30-day change, Bitcoin RSI (14-day), altcoin market cap and dominance
+- Data from CoinGecko and alternative.me, refreshed twice a day (14:00 and 22:00 UTC) in the background
+- TradingView charts, dark/light mode, mobile layout
 
 ## Indicator Logic
 
-### Primary Indicators
+All values are derived in `app/indicators.py`, and every condition and threshold is defined once there (`CONDITIONS`).
 
-1. **Bitcoin Dominance** (< 45%)
-   - Measures Bitcoin's market cap as a percentage of total crypto market cap
-   - Lower dominance suggests money flowing into altcoins
-   - Historical alt seasons typically occur below 45%
-   - Data source: CoinGecko `/global` endpoint
+**What counts as an altcoin.** CoinGecko's total crypto market cap includes stablecoins and tokenized real-world assets: gold tokens, tokenized treasuries and money-market funds, even a tokenized home-equity loan fund that ranks in the top 10. Together they are 15-20% of the total. They are not altcoins, so every altcoin and dominance figure here excludes them (CoinGecko categories `stablecoins` and `tokenized-products`). The "crypto market" is the total minus those assets.
 
-2. **ETH/BTC Ratio** (> 0.07)
-   - Measures Ethereum's strength against Bitcoin
-   - Higher ratio indicates altcoin market strength
-   - ETH often leads altcoin movements
-   - Data source: CoinGecko `/simple/price` endpoint
+### Alt season conditions
 
-3. **Fear & Greed Index** (> 65)
-   - Market sentiment indicator from 0-100
-   - Above 65 indicates "Greed" or "Extreme Greed"
-   - Alt seasons typically occur during high greed periods
-   - Data source: `api.alternative.me/fng/`
+The headline says "Alt Season Likely" only when all five are met.
 
-### Supporting Indicators
+| Condition | Target | How it is measured |
+| --- | --- | --- |
+| Bitcoin dominance | < 45% | BTC market cap / crypto market (excl. stablecoins and tokenized assets). Past alt seasons peaked with BTC dominance around 33-42% at a time when stablecoins were 1-6% of the market; including today's ~16% stablecoin share would make dominance look ~10 points lower than it is. The standard figure (incl. stablecoins) is shown alongside. |
+| ETH/BTC | > 0.07 | CoinGecko ETH price in BTC. |
+| Top 50 alts beating BTC (30d) | >= 75% | Share of the 50 largest altcoins (excl. stablecoins and tokenized assets) whose 30-day return beat Bitcoin's, as `(1 + alt) / (1 + btc) - 1 > 0`. This is the breadth measure behind the common "altcoin season index" (75%), on a 30-day window because CoinGecko does not offer 90-day changes. |
+| Altcoin share of volume (24h) | > 60% | Altcoin volume / (Bitcoin + altcoin volume) over the top 250 coins by market cap, excluding stablecoins and tokenized assets. |
+| Fear & Greed | > 65 | alternative.me Fear & Greed Index. |
 
-4. **BTC Monthly ROI** (< 0%)
-   - Bitcoin's 30-day return on investment
-   - Negative ROI suggests capital moving from BTC to alts
-   - Helps confirm market rotation
-   - Data source: CoinGecko market chart endpoint
+### Context (not conditions)
 
-5. **Top 10 Alts Performance** (> 10%)
-   - Average 30-day performance of top 10 altcoins vs BTC
-   - **Excludes stablecoins** (USDT, USDC, BUSD, etc.) for accurate altcoin performance
-   - Strong outperformance indicates alt season momentum
-   - Data source: CoinGecko `/coins/markets` with stablecoin filtering
+- **Bitcoin 30-day change** (USD). A falling Bitcoin is consistent with rotation into alts but also with a market-wide sell-off, so it is shown, not scored.
+- **Bitcoin RSI (14-day)**: the standard RSI with Wilder's smoothing on daily closes over one year of data (matches TradingView).
+- **Median top-10 alt vs BTC (30d)**, **altcoin market cap** and **altcoin dominance**, all excluding stablecoins and tokenized assets.
 
-6. **Altcoin Volume Dominance (24h)** (> 60%)
-   - Percentage of total market volume in altcoins over the past 24 hours
-   - **Excludes stablecoins** for accurate volume analysis
-   - High volume suggests active alt trading and market participation
-   - 24h timeframe captures real-time market sentiment
-   - Data source: CoinGecko `/coins/markets` with pagination
+### Changes in this methodology (December 2026)
 
-7. **Bitcoin RSI (14-day)** 
-   - Relative Strength Index using 14-period exponential moving average
-   - Uses hourly OHLC data for accuracy
-   - Standard interpretation: < 30 oversold, > 70 overbought
-   - Data source: CoinGecko OHLC endpoint
-
-8. **Altcoin Market Cap Dominance**
-   - Ratio of total altcoin market cap to total crypto market cap
-   - Excludes Bitcoin from calculation
-   - Shows altcoin market share trends
-   - Data source: Derived from Bitcoin dominance data
-
-### Alt Season Detection
-
-The dashboard considers it an alt season when **ALL** of the following conditions are met:
-
-- Bitcoin Dominance is below 45%
-- ETH/BTC Ratio is above 0.07
-- Fear & Greed Index is above 65
-- BTC Monthly ROI is below 0%
-- Top 10 Alts Performance is above 10%
-- Altcoin Volume Dominance is above 60%
+| Before | Problem | Now |
+| --- | --- | --- |
+| "Top 10 alts vs BTC": average 30-day change from CoinGecko with `vs_currency=btc` | CoinGecko returns the **USD** change in that field even for `vs_currency=btc` (Bitcoin shows -28% "vs BTC"), so the indicator measured USD performance. On 17 Dec 2026 it read -14.5% while the top alts had actually gained ~+13% against BTC. An average is also skewed by a single outlier, and the set included a tokenized loan fund. | Breadth of the top 50 alts vs BTC, computed explicitly, plus the median of the top 10 as context. |
+| Bitcoin RSI "(14-day)" | Computed on 4-hour candles (CoinGecko's OHLC granularity for 14 days) with a non-standard EMA, so it was a ~2-day RSI: it read 57 "Neutral" when the daily RSI was 34. | Daily closes, Wilder's smoothing. |
+| Bitcoin dominance, altcoin market cap and dominance included stablecoins | Stablecoins (~16% of the market) counted as altcoins: altcoin market cap was overstated by ~$300B and BTC dominance understated by ~10 points versus its historical thresholds. | Stablecoins and tokenized assets excluded; the standard BTC dominance is shown alongside. |
+| Condition "BTC monthly ROI < 0%" | Does not separate rotation from a crash, and the Fear & Greed Index is largely driven by Bitcoin's own momentum, so "BTC down" and "greed > 65" rarely hold together, making the all-conditions headline almost unreachable. | Shown as context only. |
+| Altcoin volume summed over every listed coin (~17,000, 68 API calls) | The long tail of thinly and wash-traded tokens added ~5 points to the share. | Top 250 coins: one API call. |
+| Missing data shown as 0 | A failed fetch displayed e.g. "0.00%" and could count toward or against a condition. | Shown as "—", condition counted as not met, and values that could not be refreshed are marked "stale". |
 
 ## How data is refreshed
 
-- A background thread in the web process pulls every indicator at **14:00 and 22:00 UTC** (`PULL_TIMES_UTC`), and once at startup if the last scheduled pull was missed. Page requests never call CoinGecko.
-- A refresh builds a new snapshot and swaps it in, so visitors never see a cleared or half-updated cache. An indicator whose fetch fails keeps its previous value (listed under `failed_keys_last_refresh` on `/status`); a refresh that gets nothing at all is retried every 15 minutes.
-- The last snapshot is written to `CACHE_SNAPSHOT_PATH` so a restarted worker serves it immediately. Render wipes the disk on each deploy, so a deploy starts with one refresh; until it finishes (a few minutes, mostly the volume pages) `/` returns a "loading" page with HTTP 503.
-- **Rate limits**: 30 calls/minute (sliding window), a monthly budget of 80% of 10,000 calls, and back-off on HTTP 429. A full refresh is about 75 calls, so two a day is roughly 4,500 a month.
-- **Stablecoins** come from CoinGecko's `stablecoins` category, refetched at most once a day, and are excluded from Top 10 Alts Performance and Volume Dominance.
-
-## Data Sources & APIs
-
-### CoinGecko API Endpoints
-
-1. **Bitcoin Dominance**
-   ```
-   GET /global
-   Response: market_cap_percentage.btc
-   ```
-
-2. **ETH/BTC Ratio**
-   ```
-   GET /simple/price
-   Params: ids=ethereum,bitcoin&vs_currencies=usd
-   Calculation: eth_price / btc_price
-   ```
-
-3. **BTC Monthly ROI**
-   ```
-   GET /coins/bitcoin/market_chart
-   Params: vs_currency=usd&days=30&interval=daily
-   Calculation: ((end_price - start_price) / start_price) * 100
-   ```
-
-4. **Top 10 Alts Performance**
-   ```
-   GET /coins/markets
-   Params: vs_currency=btc&order=market_cap_desc&per_page=20&sparkline=false&price_change_percentage=30d
-   Note: Excludes Bitcoin and stablecoins, takes top 10 after filtering
-   ```
-
-5. **Altcoin Volume Dominance (24h)**
-   ```
-   GET /coins/markets (with pagination)
-   Params: vs_currency=usd&per_page=250&price_change_percentage=24h&order=market_cap_desc
-   Note: Excludes stablecoins, calculates (altcoin_volume / (btc_volume + altcoin_volume)) * 100
-   ```
-
-6. **Bitcoin RSI**
-   ```
-   GET /coins/bitcoin/ohlc
-   Params: vs_currency=usd&days=14
-   Note: Uses hourly data for 14-period RSI calculation
-   ```
-
-7. **Stablecoin Identification**
-   ```
-   GET /coins/markets
-   Params: category=stablecoins&vs_currency=usd&per_page=250&order=market_cap_desc
-   Note: Cached for 24 hours, used across multiple indicators
-   ```
+- A background thread in the web process pulls every source at **14:00 and 22:00 UTC** (`PULL_TIMES_UTC`), and once at startup if the last scheduled pull was missed. Page requests never call CoinGecko.
+- A refresh costs **7 CoinGecko calls** and takes a few seconds: `global`, `simple/price` (ETH/BTC), `coins/bitcoin/market_chart` (365 daily closes), `coins/markets` (top 250), and the `stablecoins` (2 pages) and `tokenized-products` categories. Two pulls a day is ~420 calls a month, so hourly pulls (~5,000) would also fit the Demo plan's 10,000.
+- A refresh builds a new snapshot and swaps it in, so visitors never see a cleared or half-updated cache. A source that fails keeps its previous value and is marked stale once it is older than the longest gap between pulls plus an hour. A refresh that gets nothing is retried every 15 minutes.
+- The last snapshot is written to `CACHE_SNAPSHOT_PATH`, so a restarted worker serves it immediately. Until the first refresh after a deploy finishes, `/` returns a "loading" page with HTTP 503.
 
 ### External APIs
 
-1. **Fear & Greed Index**
-   ```
-   GET https://api.alternative.me/fng/
-   Response: Current market sentiment (0-100)
-   ```
-
-2. **TradingView Charts**
-   ```
-   Symbols Used:
-   - CRYPTOCAP:BTC.D (Bitcoin Dominance)
-   - CRYPTOCAP:TOTAL2 (Altcoin Market Cap)
-   - BINANCE:ETHBTC (ETH/BTC Ratio)
-   - TOTAL2/TOTAL (Altcoin Dominance)
-   ```
+- CoinGecko Demo API: 30 calls/minute, 10,000 calls/month (budget enforced at 80%, with back-off on HTTP 429).
+- Fear & Greed Index: `https://api.alternative.me/fng/`.
+- TradingView chart widgets: `CRYPTOCAP:BTC.D`, `CRYPTOCAP:TOTAL2`, `BINANCE:ETHBTC`, `CRYPTOCAP:TOTAL2/CRYPTOCAP:TOTAL`. These are TradingView's own indices and include stablecoins.
 
 ## Project layout
 
@@ -171,7 +64,8 @@ app/
   __init__.py     # create_app(): config, CoinGecko client, cache, scheduler, routes
   config.py       # settings from environment variables
   coingecko.py    # HTTP client: rate limiter, monthly budget, 429 back-off
-  indicators.py   # indicator fetchers and calculations
+  sources.py      # raw data from CoinGecko and alternative.me
+  indicators.py   # indicator definitions, alt season conditions
   cache.py        # snapshot cache with on-disk copy
   scheduler.py    # background refresher (pull schedule)
   routes.py       # pages, /healthz, /status, robots/sitemap/manifest

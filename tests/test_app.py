@@ -5,24 +5,34 @@ import pytest
 from app import EXTENSION_KEY, create_app
 from app.cache import MarketDataCache
 from app.coingecko import CoinGeckoClient, RateLimiter, UsageTracker
-from app.indicators import compute_rsi, is_alt_season
 from app.scheduler import RefreshScheduler, next_pull_time, previous_pull_time, refresh_due
 
 PULLS = (14, 22)
 
 
-def good_fetchers(**overrides):
+def coin(cid, change, volume=1e9, cap=1e9):
+    return {"id": cid, "symbol": cid[:4].upper(), "name": cid, "market_cap": cap,
+            "total_volume": volume, "change_30d": change}
+
+
+def raw_data(**overrides):
+    """Raw source values shaped like app/sources.py output."""
+    alts = [coin(f"alt{i}", -10.0, volume=2e8) for i in range(60)]
     values = {
-        "market_data": {"market_cap_percentage": {"btc": 58.2}, "total_market_cap": {"usd": 3.2e12}},
-        "eth_btc_ratio": 0.0345,
-        "bitcoin_rsi": 52.1,
-        "btc_monthly_roi": 4.2,
-        "top10_alts_performance": -3.5,
-        "altcoin_volume_dominance": 41.7,
-        "fear_greed": {"value": "61", "value_classification": "Greed"},
+        "global": {"total_market_cap_usd": 2.0e12, "btc_dominance_pct": 50.0},
+        "eth_btc": 0.0345,
+        "btc_history": {"rsi_14d": 41.2, "roi_30d": -20.0},
+        "top_coins": [coin("bitcoin", -20.0, volume=3e10, cap=1e12), coin("tether", 0.0, volume=9e10)] + alts,
+        "pegged": {"ids": ["tether"], "market_cap_usd": 4.0e11,
+                   "stablecoin_market_cap_usd": 4.0e11, "tokenized_market_cap_usd": 0.0},
+        "fear_greed": {"value": 61, "classification": "Greed"},
     }
     values.update(overrides)
-    return {key: (lambda v=value: v) for key, value in values.items()}
+    return values
+
+
+def good_fetchers(**overrides):
+    return {key: (lambda v=value: v) for key, value in raw_data(**overrides).items()}
 
 
 @pytest.fixture
@@ -45,8 +55,9 @@ def test_index_renders_cached_data(make_app):
     resp = client.get("/")
     assert resp.status_code == 200
     body = resp.get_data(as_text=True)
-    assert "58.20%" in body
+    assert "62.50%" in body  # BTC dominance excluding stablecoins: 1T / (2T - 0.4T)
     assert "Not Alt Season Yet" in body
+    assert "1 of 5 conditions met" in body
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
 
 
@@ -173,23 +184,6 @@ def test_scheduler_retries_sooner_after_total_failure(tmp_path):
 
 
 # --- indicators & client -----------------------------------------------------
-
-def test_compute_rsi_bounds():
-    assert compute_rsi([float(p) for p in range(1, 40)]) == 100.0
-    falling = compute_rsi([float(p) for p in range(40, 1, -1)])
-    assert falling is not None and falling < 1
-    assert compute_rsi([1.0, 2.0]) is None
-
-
-def test_is_alt_season():
-    values = {
-        "bitcoin_dominance": 40, "eth_btc_ratio": 0.08, "fear_greed": {"value": "70"},
-        "btc_monthly_roi": -2, "top10_alts_performance": 15, "altcoin_volume_dominance": 65,
-    }
-    assert is_alt_season(values)
-    assert not is_alt_season({**values, "bitcoin_dominance": 50})
-    assert not is_alt_season({**values, "fear_greed": None})
-
 
 class FakeResponse:
     def __init__(self, status, body=None, headers=None):

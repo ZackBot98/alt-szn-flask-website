@@ -18,8 +18,8 @@ from flask import Flask
 from .cache import MarketDataCache
 from .coingecko import CoinGeckoClient, RateLimiter, UsageTracker
 from .config import load_config
-from .indicators import IndicatorFetchers
 from .scheduler import RefreshScheduler
+from .sources import MarketSources
 
 EXTENSION_KEY = "altsignal"
 
@@ -58,7 +58,7 @@ def create_app(overrides: dict | None = None,
         )
         if not app.config["COINGECKO_API_KEY"]:
             app.logger.warning("COINGECKO_API_KEY is not set; using CoinGecko's keyless limits")
-        fetchers = IndicatorFetchers(
+        fetchers = MarketSources(
             client, app.config["FEAR_GREED_API"], timeout=app.config["REQUEST_TIMEOUT_SECONDS"],
         ).as_dict()
 

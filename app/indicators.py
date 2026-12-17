@@ -1,238 +1,172 @@
 """
-Indicator fetchers. Each returns its value, or None when it could not be
-computed (the cache then keeps the previous value). The calculations are
-unchanged from the PythonAnywhere version.
+Indicator definitions: everything shown on the dashboard is derived here
+from the raw sources (app/sources.py), and every alt season condition and
+threshold is defined once, in CONDITIONS.
+
+Methodology (see README "Indicator logic"):
+- "Crypto market" means CoinGecko's total market cap minus stablecoins and
+  tokenized real-world assets (gold, treasuries, funds, loans). Those hold
+  ~16% of the total and are not altcoins; counting them made Bitcoin
+  dominance look ~10 points lower than it is.
+- Performance vs BTC is computed from USD changes as (1 + alt) / (1 + btc) - 1.
+- RSI is the standard 14-day RSI with Wilder's smoothing on daily closes.
 """
 
 from __future__ import annotations
 
-import logging
-import threading
-import time
-from datetime import datetime, timedelta, timezone
-
-import requests
-
-from .coingecko import CoinGeckoClient
-
-logger = logging.getLogger(__name__)
-
+import statistics
+from dataclasses import dataclass
+from typing import Callable
 
 # --- pure calculations -------------------------------------------------------
 
-def compute_rsi(prices: list[float], period: int = 14) -> float | None:
-    """RSI using an EMA (k = 2 / (period + 1)) seeded with a simple average."""
-    if len(prices) < period or any(p <= 0 for p in prices):
+
+def wilder_rsi(closes: list[float], period: int = 14) -> float | None:
+    """Standard RSI (Wilder's smoothing, as on TradingView). Needs period + 1 closes."""
+    if len(closes) <= period or any(c <= 0 for c in closes):
         return None
-    deltas = [prices[i] - prices[i - 1] for i in range(1, len(prices))]
-    gains = [d if d > 0 else 0 for d in deltas]
-    losses = [-d if d < 0 else 0 for d in deltas]
-    if len(gains) < period:
-        return None
-    ema_gain = sum(gains[:period]) / period
-    ema_loss = sum(losses[:period]) / period
-    k = 2 / (period + 1)
-    for i in range(period, len(gains)):
-        ema_gain = gains[i] * k + ema_gain * (1 - k)
-        ema_loss = losses[i] * k + ema_loss * (1 - k)
-    if ema_loss == 0:
+    deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
+    gains = [max(d, 0.0) for d in deltas]
+    losses = [max(-d, 0.0) for d in deltas]
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for i in range(period, len(deltas)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+    if avg_loss == 0:
         return 100.0
-    rs = ema_gain / ema_loss
-    return round(100 - 100 / (1 + rs), 2)
+    return round(100 - 100 / (1 + avg_gain / avg_loss), 2)
 
 
-def is_alt_season(values: dict) -> bool:
-    fear_greed = values.get("fear_greed") or {}
-    try:
-        fear_greed_value = int(fear_greed.get("value", 0))
-    except (TypeError, ValueError):
-        fear_greed_value = 0
-    return (
-        values["bitcoin_dominance"] < 45
-        and (values.get("eth_btc_ratio") or 0) > 0.07
-        and fear_greed_value > 65
-        and (values.get("btc_monthly_roi") or 0) < 0
-        and (values.get("top10_alts_performance") or 0) > 10
-        and (values.get("altcoin_volume_dominance") or 0) > 60
-    )
+def price_change_over(prices: list[tuple[int, float]], days: int) -> float | None:
+    """Percent change from the point nearest `days` before the last one."""
+    if len(prices) < 2:
+        return None
+    last_ts, last_price = prices[-1]
+    target = last_ts - days * 86_400_000
+    start_ts, start_price = min(prices, key=lambda p: abs(p[0] - target))
+    if start_price <= 0 or abs(start_ts - target) > 2 * 86_400_000:
+        return None
+    return (last_price / start_price - 1) * 100
 
 
-# --- stablecoin list ---------------------------------------------------------
-
-class StablecoinRegistry:
-    """CoinGecko's stablecoin category, refetched at most once a day."""
-
-    TTL = timedelta(hours=24)
-    MAX_PAGES = 50
-
-    def __init__(self, client: CoinGeckoClient, page_delay: float = 0.5):
-        self.client = client
-        self.page_delay = page_delay
-        self._ids: set[str] | None = None
-        self._fetched_at: datetime | None = None
-        self._lock = threading.Lock()
-
-    def get(self) -> set[str] | None:
-        with self._lock:
-            now = datetime.now(timezone.utc)
-            if self._ids is None or now - self._fetched_at > self.TTL:
-                fresh = self._fetch()
-                if fresh:
-                    self._ids, self._fetched_at = fresh, now
-                elif self._ids is not None:
-                    logger.warning("Stablecoin refresh failed; keeping the previous list")
-            return self._ids
-
-    def _fetch(self) -> set[str] | None:
-        ids: set[str] = set()
-        per_page = 250
-        for page in range(1, self.MAX_PAGES + 1):
-            data = self.client.get("coins/markets", {
-                "vs_currency": "usd",
-                "category": "stablecoins",
-                "per_page": per_page,
-                "page": page,
-                "order": "market_cap_desc",
-            })
-            if data is None:
-                return None  # a failed page means an incomplete list
-            ids.update(coin["id"] for coin in data if "id" in coin)
-            if len(data) < per_page:
-                break
-            time.sleep(self.page_delay)
-        return ids or None
+def relative_change(asset_pct: float, base_pct: float) -> float:
+    """Percent change of an asset measured in units of the base asset."""
+    return ((1 + asset_pct / 100) / (1 + base_pct / 100) - 1) * 100
 
 
-# --- fetchers ----------------------------------------------------------------
+# --- derived indicators ------------------------------------------------------
 
-class IndicatorFetchers:
-    def __init__(self, client: CoinGeckoClient, fear_greed_url: str, timeout: float = 10,
-                 page_delay: float = 0.5, session: requests.Session | None = None):
-        self.client = client
-        self.fear_greed_url = fear_greed_url
-        self.timeout = timeout
-        self.page_delay = page_delay
-        self.session = session or requests.Session()
-        self.stablecoins = StablecoinRegistry(client, page_delay)
+BREADTH_COINS = 50     # top altcoins checked against BTC
+MIN_BREADTH_COINS = 40  # fewer with 30-day data and the breadth is not reported
 
-    def as_dict(self):
-        """Fetchers in refresh order, keyed by the cache key they fill."""
-        return {
-            "market_data": self.market_data,
-            "eth_btc_ratio": self.eth_btc_ratio,
-            "bitcoin_rsi": self.bitcoin_rsi,
-            "btc_monthly_roi": self.btc_monthly_roi,
-            "top10_alts_performance": self.top10_alts_performance,
-            "altcoin_volume_dominance": self.altcoin_volume_dominance,
-            "fear_greed": self.fear_greed,
-        }
 
-    def market_data(self):
-        data = self.client.get("global")
-        if not data or "data" not in data:
+def derive(data: dict) -> dict:
+    """All dashboard values from the raw sources. Missing inputs give None."""
+    out: dict = {key: None for key in (
+        "btc_dominance", "btc_dominance_standard", "altcoin_market_cap", "altcoin_dominance",
+        "pegged_share", "eth_btc", "alt_breadth", "alt_breadth_count", "top10_median_vs_btc",
+        "alt_volume_share", "btc_rsi", "btc_roi_30d", "fear_greed", "fear_greed_label",
+    )}
+    glob, pegged, coins = data.get("global"), data.get("pegged"), data.get("top_coins")
+    pegged_ids = set(pegged["ids"]) if pegged else None
+
+    if glob:
+        total = glob["total_market_cap_usd"]
+        btc_cap = total * glob["btc_dominance_pct"] / 100
+        out["btc_dominance_standard"] = glob["btc_dominance_pct"]
+        if pegged and total > pegged["market_cap_usd"] > 0:
+            crypto = total - pegged["market_cap_usd"]
+            out["btc_dominance"] = btc_cap / crypto * 100
+            out["altcoin_market_cap"] = crypto - btc_cap
+            out["altcoin_dominance"] = 100 - out["btc_dominance"]
+            out["pegged_share"] = pegged["market_cap_usd"] / total * 100
+
+    out["eth_btc"] = data.get("eth_btc")
+
+    if coins and pegged_ids is not None:
+        btc = next((c for c in coins if c["id"] == "bitcoin"), None)
+        alts = [c for c in coins if c["id"] != "bitcoin" and c["id"] not in pegged_ids]
+        if btc and btc.get("change_30d") is not None:
+            top = [c for c in alts[:BREADTH_COINS] if c.get("change_30d") is not None]
+            vs_btc = [relative_change(c["change_30d"], btc["change_30d"]) for c in top]
+            if len(vs_btc) >= MIN_BREADTH_COINS:
+                out["alt_breadth"] = sum(1 for v in vs_btc if v > 0) / len(vs_btc) * 100
+                out["alt_breadth_count"] = len(vs_btc)
+            top10 = [relative_change(c["change_30d"], btc["change_30d"])
+                     for c in alts[:10] if c.get("change_30d") is not None]
+            if top10:
+                out["top10_median_vs_btc"] = statistics.median(top10)
+        btc_volume = (btc or {}).get("total_volume") or 0
+        alt_volume = sum(c.get("total_volume") or 0 for c in alts)
+        if btc_volume > 0 and alt_volume > 0:
+            out["alt_volume_share"] = alt_volume / (alt_volume + btc_volume) * 100
+
+    history = data.get("btc_history") or {}
+    out["btc_rsi"] = history.get("rsi_14d")
+    out["btc_roi_30d"] = history.get("roi_30d")
+
+    fear_greed = data.get("fear_greed")
+    if fear_greed:
+        out["fear_greed"] = fear_greed["value"]
+        out["fear_greed_label"] = fear_greed.get("classification") or ""
+    return out
+
+
+# --- alt season conditions ---------------------------------------------------
+
+@dataclass(frozen=True)
+class Condition:
+    key: str
+    label: str
+    op: str             # "<", ">" or ">="
+    threshold: float
+    fmt: Callable[[float], str]
+    sources: tuple[str, ...]
+
+    @property
+    def target(self) -> str:
+        return f"{self.op} {self.fmt(self.threshold)}"
+
+    def met(self, value) -> bool | None:
+        if value is None:
             return None
-        market = data["data"]
-        try:
-            return {
-                "market_cap_percentage": {"btc": float(market["market_cap_percentage"]["btc"])},
-                "total_market_cap": {"usd": float(market["total_market_cap"]["usd"])},
-            }
-        except (KeyError, TypeError, ValueError):
-            return None
+        if self.op == "<":
+            return value < self.threshold
+        if self.op == ">":
+            return value > self.threshold
+        return value >= self.threshold
 
-    def eth_btc_ratio(self):
-        data = self.client.get("simple/price", {"ids": "ethereum,bitcoin", "vs_currencies": "usd"})
-        try:
-            return data["ethereum"]["usd"] / data["bitcoin"]["usd"]
-        except (TypeError, KeyError, ZeroDivisionError):
-            return None
 
-    def bitcoin_rsi(self):
-        data = self.client.get("coins/bitcoin/ohlc", {"vs_currency": "usd", "days": "14"})
-        if not data:
-            return None
-        try:
-            prices = [float(candle[4]) for candle in data]
-        except (TypeError, IndexError, ValueError):
-            return None
-        return compute_rsi(prices)
+def _pct(v: float) -> str:
+    return f"{v:.0f}%" if float(v).is_integer() else f"{v:.1f}%"
 
-    def btc_monthly_roi(self):
-        data = self.client.get("coins/bitcoin/market_chart", {
-            "vs_currency": "usd", "days": "30", "interval": "daily",
+
+CONDITIONS = (
+    Condition("btc_dominance", "Bitcoin dominance", "<", 45, _pct, ("global", "pegged")),
+    Condition("eth_btc", "ETH/BTC", ">", 0.07, lambda v: f"{v:.4f}".rstrip("0"), ("eth_btc",)),
+    Condition("alt_breadth", "Top 50 alts beating BTC (30d)", ">=", 75, _pct, ("top_coins", "pegged")),
+    Condition("alt_volume_share", "Altcoin share of volume (24h)", ">", 60, _pct, ("top_coins", "pegged")),
+    Condition("fear_greed", "Fear & Greed", ">", 65, lambda v: f"{v:.0f}", ("fear_greed",)),
+)
+
+
+def evaluate(values: dict, stale_sources: set[str] = frozenset()) -> list[dict]:
+    """Each condition with its value, whether it is met (None = no data) and staleness."""
+    rows = []
+    for cond in CONDITIONS:
+        value = values.get(cond.key)
+        rows.append({
+            "key": cond.key,
+            "label": cond.label,
+            "target": cond.target,
+            "value": value,
+            "display": cond.fmt(value) if value is not None else "—",
+            "met": cond.met(value),
+            "stale": bool(stale_sources & set(cond.sources)),
         })
-        try:
-            start, end = data["prices"][0][1], data["prices"][-1][1]
-            return (end - start) / start * 100
-        except (TypeError, KeyError, IndexError, ZeroDivisionError):
-            return None
+    return rows
 
-    def top10_alts_performance(self):
-        stablecoins = self.stablecoins.get()
-        if stablecoins is None:
-            return None
-        data = self.client.get("coins/markets", {
-            "vs_currency": "btc",
-            "order": "market_cap_desc",
-            "per_page": "20",
-            "sparkline": "false",
-            "price_change_percentage": "30d",
-        })
-        if not data:
-            return None
-        alts = [c for c in data if c.get("id") != "bitcoin" and c.get("id") not in stablecoins][:10]
-        changes = [c.get("price_change_percentage_30d_in_currency") for c in alts]
-        changes = [c for c in changes if c is not None]
-        if not changes:
-            return None
-        return sum(changes) / len(changes)
 
-    def altcoin_volume_dominance(self):
-        """24h volume share of altcoins vs BTC + altcoins, stablecoins excluded."""
-        stablecoins = self.stablecoins.get()
-        if stablecoins is None:
-            return None
-        bitcoin_volume = altcoin_volume = 0.0
-        per_page = 250
-        for page in range(1, 101):
-            data = self.client.get("coins/markets", {
-                "vs_currency": "usd",
-                "per_page": per_page,
-                "page": page,
-                "price_change_percentage": "24h",
-                "order": "market_cap_desc",
-            })
-            if data is None:
-                return None  # a failed page would skew the share; keep the last value
-            if not data:
-                break
-            for coin in data:
-                volume = coin.get("total_volume")
-                if not volume:
-                    continue
-                coin_id = coin.get("id", "")
-                if coin_id == "bitcoin":
-                    bitcoin_volume = float(volume)
-                elif coin_id not in stablecoins:
-                    altcoin_volume += float(volume)
-            if len(data) < per_page:
-                break
-            time.sleep(self.page_delay)
-        total = bitcoin_volume + altcoin_volume
-        if bitcoin_volume <= 0 or total <= 0:
-            return None
-        dominance = altcoin_volume / total * 100
-        return round(dominance, 2) if 0 <= dominance <= 100 else None
-
-    def fear_greed(self):
-        try:
-            response = self.session.get(self.fear_greed_url, timeout=self.timeout)
-            response.raise_for_status()
-            entry = response.json()["data"][0]
-        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as exc:
-            logger.warning("Fear & Greed fetch failed: %s", exc.__class__.__name__)
-            return None
-        return {
-            "value": str(entry.get("value", "0")),
-            "value_classification": entry.get("value_classification", "Unknown"),
-        }
+def is_alt_season(rows: list[dict]) -> bool:
+    return all(row["met"] is True for row in rows)

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from flask import Flask, current_app, jsonify, render_template, send_from_directory
 
-from .indicators import is_alt_season
+from .indicators import derive, evaluate, is_alt_season
 from .scheduler import next_pull_time
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S UTC"
@@ -74,15 +74,10 @@ def register_routes(app: Flask) -> None:
             response.headers["Retry-After"] = "60"
             return response
 
-        data = snap.data
-        market = data["market_data"]
-        bitcoin_dominance = market["market_cap_percentage"]["btc"]
-        total_market_cap = market["total_market_cap"]["usd"]
-        altcoin_market_cap = total_market_cap - bitcoin_dominance * total_market_cap / 100
-        altcoin_dominance_ratio = (100 - bitcoin_dominance) / 100
-        fear_greed = data.get("fear_greed") or {"value": "0", "value_classification": "Unknown"}
-
         now = datetime.now(timezone.utc)
+        values = derive(snap.data)
+        stale = snap.stale_sources(now, current_app.config["STALE_AFTER_HOURS"])
+        conditions = evaluate(values, stale)
         next_pull = next_pull_time(now, current_app.config["PULL_TIMES_UTC"])
         minutes_until_pull = int((next_pull - now).total_seconds() / 60)
         cache_status = {
@@ -91,22 +86,14 @@ def register_routes(app: Flask) -> None:
             # The template shows "Refreshing..." when this is 0.
             "minutes_until_refresh": 0 if service.cache.refreshing else max(minutes_until_pull, 1),
         }
-
         return render_template(
             "index.html",
-            bitcoin_dominance=bitcoin_dominance or 0,
-            altcoin_market_cap=altcoin_market_cap or 0,
-            eth_btc_ratio=data.get("eth_btc_ratio") or 0,
-            fear_greed=fear_greed,
-            is_alt_season=is_alt_season({**data, "bitcoin_dominance": bitcoin_dominance}),
-            bitcoin_rsi=data.get("bitcoin_rsi") or 0,
-            altcoin_dominance_ratio=altcoin_dominance_ratio or 0,
-            btc_monthly_roi=data.get("btc_monthly_roi") or 0,
-            top10_alts_perf=data.get("top10_alts_performance") or 0,
-            volume_dominance=data.get("altcoin_volume_dominance") or 0,
-            last_updated=now.strftime(TIME_FORMAT),
+            v=values,
+            conditions=conditions,
+            met_count=sum(1 for row in conditions if row["met"]),
+            is_alt_season=is_alt_season(conditions),
+            stale_sources=stale,
             cache_status=cache_status,
-            api_usage=service.usage.stats(),
             google_analytics_id=ga_id,
         )
 
@@ -183,6 +170,7 @@ def register_routes(app: Flask) -> None:
                 "hours_since_refresh": _hours_since(snap.refreshed_at, now),
                 "cached_keys": sorted(snap.data.keys()),
                 "failed_keys_last_refresh": list(snap.failed_keys),
+                "stale_sources": sorted(snap.stale_sources(now, current_app.config["STALE_AFTER_HOURS"])),
                 "refreshing": service.cache.refreshing,
                 "last_attempt": service.cache.last_attempt_at.strftime(TIME_FORMAT)
                 if service.cache.last_attempt_at else None,

@@ -20,15 +20,26 @@ from typing import Callable
 logger = logging.getLogger(__name__)
 
 
+# Bump when the shape of `data` changes, so an old snapshot on disk is not
+# served as if it were current.
+SNAPSHOT_VERSION = 2
+
+
 @dataclass(frozen=True)
 class Snapshot:
     data: dict = field(default_factory=dict)
     refreshed_at: datetime | None = None
     failed_keys: tuple[str, ...] = ()
+    # When each source last fetched successfully.
+    updated_at: dict = field(default_factory=dict)
 
     @property
     def ready(self) -> bool:
-        return bool(self.data.get("market_data"))
+        return bool(self.data.get("global"))
+
+    def stale_sources(self, now: datetime, max_age_hours: float) -> set[str]:
+        return {key for key, at in self.updated_at.items()
+                if (now - at).total_seconds() > max_age_hours * 3600}
 
 
 class MarketDataCache:
@@ -58,6 +69,7 @@ class MarketDataCache:
             logger.info("Refreshing market data")
             previous = self._snapshot
             data = dict(previous.data)
+            updated_at = dict(previous.updated_at)
             failed = []
             for key, fetch in self.fetchers.items():
                 try:
@@ -69,6 +81,7 @@ class MarketDataCache:
                     failed.append(key)
                 else:
                     data[key] = value
+                    updated_at[key] = datetime.now(timezone.utc)
 
             if len(failed) == len(self.fetchers):
                 self.last_attempt_ok = False
@@ -76,7 +89,7 @@ class MarketDataCache:
                 return previous
 
             self._snapshot = Snapshot(data=data, refreshed_at=datetime.now(timezone.utc),
-                                      failed_keys=tuple(failed))
+                                      failed_keys=tuple(failed), updated_at=updated_at)
             self.last_attempt_ok = True
             elapsed = (self._snapshot.refreshed_at - started).total_seconds()
             if failed:
@@ -97,10 +110,14 @@ class MarketDataCache:
         try:
             with open(self.snapshot_path, encoding="utf-8") as fh:
                 raw = json.load(fh)
+            if raw.get("version") != SNAPSHOT_VERSION:
+                logger.info("Ignoring cache snapshot from an older version")
+                return False
             snapshot = Snapshot(
                 data=dict(raw["data"]),
                 refreshed_at=datetime.fromisoformat(raw["refreshed_at"]),
                 failed_keys=tuple(raw.get("failed_keys", ())),
+                updated_at={k: datetime.fromisoformat(v) for k, v in raw["updated_at"].items()},
             )
         except (OSError, ValueError, KeyError, TypeError):
             logger.warning("Ignoring unreadable cache snapshot at %s", self.snapshot_path)
@@ -114,6 +131,8 @@ class MarketDataCache:
             return
         snap = self._snapshot
         payload = {
+            "version": SNAPSHOT_VERSION,
+            "updated_at": {k: v.isoformat() for k, v in snap.updated_at.items()},
             "data": snap.data,
             "refreshed_at": snap.refreshed_at.isoformat(),
             "failed_keys": list(snap.failed_keys),

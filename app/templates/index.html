@@ -17,9 +17,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     
     <!-- Primary Meta Tags -->
-    <title>Alt Season Indicators - Real-Time Crypto Market Analysis Dashboard</title>
-    <meta name="title" content="Alt Season Indicators - Real-Time Crypto Market Analysis Dashboard">
-    <meta name="description" content="Track real-time cryptocurrency market indicators to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.">
+    <title>Alt Season Indicators - Crypto Market Analysis Dashboard</title>
+    <meta name="title" content="Alt Season Indicators - Crypto Market Analysis Dashboard">
+    <meta name="description" content="Track cryptocurrency market indicators, updated twice a day, to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.">
     <meta name="keywords" content="alt season, cryptocurrency, bitcoin dominance, altcoin indicators, crypto market analysis, trading signals, fear and greed index, RSI, ETH BTC ratio, market cap dominance">
     <meta name="author" content="The Alt Signal">
     <meta name="robots" content="index, follow">
@@ -27,16 +27,16 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.thealtsignal.com/">
-    <meta property="og:title" content="Alt Season Indicators - Real-Time Crypto Market Analysis Dashboard">
-    <meta property="og:description" content="Track real-time cryptocurrency market indicators to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.">
+    <meta property="og:title" content="Alt Season Indicators - Crypto Market Analysis Dashboard">
+    <meta property="og:description" content="Track cryptocurrency market indicators, updated twice a day, to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.">
     <meta property="og:image" content="https://www.thealtsignal.com/static/images/og-image.png">
     <meta property="og:site_name" content="Alt Season Indicators">
     
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image">
     <meta property="twitter:url" content="https://www.thealtsignal.com/">
-    <meta property="twitter:title" content="Alt Season Indicators - Real-Time Crypto Market Analysis Dashboard">
-    <meta property="twitter:description" content="Track real-time cryptocurrency market indicators to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.">
+    <meta property="twitter:title" content="Alt Season Indicators - Crypto Market Analysis Dashboard">
+    <meta property="twitter:description" content="Track cryptocurrency market indicators, updated twice a day, to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.">
     <meta property="twitter:image" content="https://www.thealtsignal.com/static/images/og-image.png">
     
     <!-- Additional SEO Meta Tags -->
@@ -54,7 +54,7 @@
     <meta name="msapplication-TileColor" content="#3B82F6">
     <meta name="msapplication-config" content="/browserconfig.xml">
     <meta name="application-name" content="Alt Season Indicators">
-    <meta name="msapplication-tooltip" content="Real-time cryptocurrency market analysis dashboard">
+    <meta name="msapplication-tooltip" content="Cryptocurrency market analysis dashboard">
     <meta name="msapplication-starturl" content="/">
     <meta name="msapplication-navbutton-color" content="#3B82F6">
     <meta name="msapplication-TileImage" content="/static/images/ms-icon-144x144.png">
@@ -83,7 +83,7 @@
         "@type": "WebApplication",
         "name": "Alt Season Indicators",
         "alternateName": "Alt Season Dashboard",
-        "description": "Real-time cryptocurrency market analysis dashboard for detecting alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.",
+        "description": "Cryptocurrency market dashboard, updated twice a day, for detecting alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.",
         "url": "https://www.thealtsignal.com",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Web Browser",
@@ -118,23 +118,16 @@
             "Bitcoin RSI (14-day)",
             "Altcoin Volume Dominance (24h)",
             "Altcoin Market Cap Dominance",
-            "Real-time Market Data",
+            "Market Data Updated Twice Daily",
             "Altcoin Market Cap Analysis",
-            "Top 10 Altcoin Performance",
-            "BTC Monthly ROI Tracking",
+            "Altcoin Breadth vs Bitcoin",
+            "Bitcoin 30-Day Change",
             "Interactive TradingView Charts"
         ],
         "screenshot": "https://www.thealtsignal.com/static/images/og-image.png",
         "downloadUrl": "https://www.thealtsignal.com",
         "installUrl": "https://www.thealtsignal.com",
-        "aggregateRating": {
-            "@type": "AggregateRating",
-            "ratingValue": "4.8",
-            "ratingCount": "150",
-            "bestRating": "5",
-            "worstRating": "1"
-        },
-        "keywords": "alt season, cryptocurrency, bitcoin dominance, altcoin indicators, crypto market analysis, trading signals, fear and greed index, RSI, ETH BTC ratio, market cap dominance, real-time data, crypto dashboard"
+        "keywords": "alt season, cryptocurrency, bitcoin dominance, altcoin indicators, crypto market analysis, trading signals, fear and greed index, RSI, ETH BTC ratio, market cap dominance, crypto dashboard"
     }
     </script>
     
@@ -193,30 +186,38 @@
             overflow: hidden;
         }
     </style>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('favicon') }}">
 </head>
+{% macro num(value, fmt='%.2f', suffix='') -%}
+{%- if value is none -%}—{%- else -%}{{ fmt|format(value) }}{{ suffix }}{%- endif -%}
+{%- endmacro %}
+{% macro signed(value) -%}
+{%- if value is none -%}—{%- else -%}{{ '%+.1f'|format(value) }}%{%- endif -%}
+{%- endmacro %}
+{% macro badge(met) -%}
+{%- if met is none -%}bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300
+{%- elif met -%}bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
+{%- else -%}bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200{%- endif -%}
+{%- endmacro %}
+{% set cond = {} %}{% for c in conditions %}{% set _ = cond.update({c.key: c}) %}{% endfor %}
 <body class="bg-gray-50 dark:bg-gray-900 min-h-screen">
     <div class="container mx-auto px-4 py-2 max-w-4xl">
         <!-- Update Notification Banner -->
         <div id="update-banner" class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-3 mb-4 transition-all duration-300">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 shrink-0 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
                     <span class="text-sm text-blue-800 dark:text-blue-200">
-                        <strong>Metric Updates:</strong> Major improvements have been made to a few indicators for more accurate alt season detection. Please see the Telegram or Github for more details.
+                        <strong>Methodology update:</strong> dominance and altcoin figures now exclude stablecoins and tokenized assets, "vs BTC" performance is now measured against BTC (it was in USD), and RSI now uses daily candles.
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <a href="https://t.me/TheAltSignalAlerts" target="_blank" rel="noopener noreferrer" 
-                       class="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-xs font-medium rounded-md transition-colors duration-200">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537 1.362-1.051 1.703-.184.122-.425.199-.69.199-.135 0-.27-.022-.4-.063l-.955-.344c-.28-.104-.58-.15-.88.15-.3 0-.6.046-.88.15l-.955-.344c-.13-.041-.265-.063-.4-.063-.265 0-.506-.077-.69-.199-.514-.341-.906-1.045-1.051-1.703L6.106 8.221c-.145-.658.537-1.362 1.051-1.703.184-.122.425-.199.69-.199.135 0 .27.022.4.063l.955.344c.28.104.58.15.88.15.3 0 .6-.046.88-.15l.955-.344c.13-.041.265-.063.4-.063.265 0 .506.077.69.199.514.341.906 1.045 1.051 1.703z"/>
-                        </svg>
-                        View Details
+                    <a href="https://github.com/ZackBot98/alt-szn-flask-website#indicator-logic" target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-xs font-medium rounded-md transition-colors duration-200 whitespace-nowrap">
+                        Details
                     </a>
-                    <button onclick="dismissBanner()" class="text-blue-400 hover:text-blue-600 dark:text-blue-300 dark:hover:text-blue-100 transition-colors duration-200">
+                    <button onclick="dismissBanner()" aria-label="Dismiss" class="text-blue-400 hover:text-blue-600 dark:text-blue-300 dark:hover:text-blue-100 transition-colors duration-200">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -224,28 +225,28 @@
                 </div>
             </div>
         </div>
-        
-        <div class="flex justify-end mb-2">
-        </div>
+
         <h1 class="text-2xl font-bold text-center text-gray-800 dark:text-gray-200 mb-2">
             Alt Season Indicators
         </h1>
-        
+
         <!-- Status Banner -->
-        <div class="bg-white dark:bg-gray-800 rounded-md shadow-sm p-2 mb-4 
+        <div class="rounded-md shadow-sm p-2 mb-4
             {{ 'bg-green-50 dark:bg-green-900/20' if is_alt_season else 'bg-red-50 dark:bg-red-900/20' }}">
-            <div class="text-center text-base font-bold 
+            <div class="text-center text-base font-bold
                 {{ 'text-green-700 dark:text-green-400' if is_alt_season else 'text-red-700 dark:text-red-400' }}">
                 {{ "🚀 Alt Season Likely!" if is_alt_season else "Not Alt Season Yet 🤔" }}
             </div>
+            <div class="text-center text-xs text-gray-600 dark:text-gray-400">
+                {{ met_count }} of {{ conditions|length }} conditions met
+            </div>
         </div>
 
-        <!-- Add this right after the status banner -->
         <div class="bg-white dark:bg-gray-800 rounded-md shadow-sm p-2 mb-4">
             <div class="flex items-center justify-between text-xs">
                 <div class="flex items-center gap-2">
                     <span class="text-gray-600 dark:text-gray-400">Cache Status:</span>
-                    <span class="px-2 py-0.5 rounded-full 
+                    <span class="px-2 py-0.5 rounded-full
                         {% if cache_status.minutes_until_refresh > 0 %}
                             bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
                         {% else %}
@@ -263,31 +264,25 @@
                     <span class="text-gray-800 dark:text-gray-200">{{ cache_status.last_refresh }}</span>
                 </div>
             </div>
+            {% if stale_sources %}
+            <p class="text-[10px] text-yellow-700 dark:text-yellow-300 mt-1">Some values could not be refreshed and are older than usual; they are marked "stale".</p>
+            {% endif %}
         </div>
 
-        <!-- Add this after the status banner -->
         <div class="bg-white dark:bg-gray-800 rounded-md shadow-sm p-1.5 mb-4">
             <!-- Clickable header -->
             <button onclick="toggleChecklist()" class="w-full flex items-center justify-between py-0.5">
                 <div class="flex items-center gap-1.5">
                     <h3 class="text-sm font-semibold text-gray-800 dark:text-gray-200">Alt Season Checklist</h3>
-                    <span class="px-1.5 py-0.5 text-xs rounded-full 
-                        {% set met_conditions = [
-                            bitcoin_dominance < 45,
-                            eth_btc_ratio > 0.07,
-                            fear_greed.value|int > 65,
-                            btc_monthly_roi < 0,
-                            top10_alts_perf > 10,
-                            volume_dominance > 60
-                        ]|select|list|length %}
-                        {% if met_conditions > 3 %}
+                    <span class="px-1.5 py-0.5 text-xs rounded-full
+                        {% if met_count >= 4 %}
                             bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
-                        {% elif met_conditions > 1 %}
+                        {% elif met_count >= 2 %}
                             bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-200
                         {% else %}
                             bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200
                         {% endif %}">
-                        {{ met_conditions }}/6
+                        {{ met_count }}/{{ conditions|length }}
                     </span>
                 </div>
                 <svg id="checklist-arrow" class="w-4 h-4 text-gray-500 dark:text-gray-400 transform transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -297,178 +292,79 @@
 
             <!-- Collapsible content -->
             <div id="checklist-content" class="space-y-2 mt-2 overflow-hidden transition-all duration-200 max-h-0">
-                <!-- Bitcoin Dominance -->
+                {% for c in conditions %}
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center
-                            {{ 'border-green-500 bg-green-100 dark:bg-green-900/20' if bitcoin_dominance < 45 else 'border-red-500 bg-red-100 dark:bg-red-900/20' }}">
-                            {% if bitcoin_dominance < 45 %}
+                            {% if c.met is none %}border-gray-400 bg-gray-100 dark:bg-gray-700{% elif c.met %}border-green-500 bg-green-100 dark:bg-green-900/20{% else %}border-red-500 bg-red-100 dark:bg-red-900/20{% endif %}">
+                            {% if c.met %}
                                 <svg class="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                                     <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
                                 </svg>
                             {% endif %}
                         </div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Bitcoin Dominance < 45%</span>
+                        <span class="text-sm text-gray-600 dark:text-gray-400">{{ c.label }} {{ c.target }}</span>
+                        {% if c.stale %}<span class="text-[10px] px-1 rounded bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-200">stale</span>{% endif %}
                     </div>
-                    <span class="text-sm {{ 'text-green-600 dark:text-green-400' if bitcoin_dominance < 45 else 'text-red-600 dark:text-red-400' }}">
-                        {{ "%.2f"|format(bitcoin_dominance) }}%
+                    <span class="text-sm {% if c.met is none %}text-gray-500{% elif c.met %}text-green-600 dark:text-green-400{% else %}text-red-600 dark:text-red-400{% endif %}">
+                        {{ c.display }}
                     </span>
                 </div>
-
-                <!-- ETH/BTC Ratio -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center
-                            {{ 'border-green-500 bg-green-100 dark:bg-green-900/20' if eth_btc_ratio > 0.07 else 'border-red-500 bg-red-100 dark:bg-red-900/20' }}">
-                            {% if eth_btc_ratio > 0.07 %}
-                                <svg class="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
-                                </svg>
-                            {% endif %}
-                        </div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">ETH/BTC Ratio > 0.07</span>
-                    </div>
-                    <span class="text-sm {{ 'text-green-600 dark:text-green-400' if eth_btc_ratio > 0.07 else 'text-red-600 dark:text-red-400' }}">
-                        {{ "%.5f"|format(eth_btc_ratio) }}
-                    </span>
-                </div>
-
-                <!-- Fear & Greed -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center
-                            {{ 'border-green-500 bg-green-100 dark:bg-green-900/20' if fear_greed.value|int > 65 else 'border-red-500 bg-red-100 dark:bg-red-900/20' }}">
-                            {% if fear_greed.value|int > 65 %}
-                                <svg class="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
-                                </svg>
-                            {% endif %}
-                        </div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Fear & Greed > 65</span>
-                    </div>
-                    <span class="text-sm {{ 'text-green-600 dark:text-green-400' if fear_greed.value|int > 65 else 'text-red-600 dark:text-red-400' }}">
-                        {{ fear_greed.value }}
-                    </span>
-                </div>
-
-                <!-- BTC Monthly ROI -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center
-                            {{ 'border-green-500 bg-green-100 dark:bg-green-900/20' if btc_monthly_roi < 0 else 'border-red-500 bg-red-100 dark:bg-red-900/20' }}">
-                            {% if btc_monthly_roi < 0 %}
-                                <svg class="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
-                                </svg>
-                            {% endif %}
-                        </div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">BTC Monthly ROI < 0%</span>
-                    </div>
-                    <span class="text-sm {{ 'text-green-600 dark:text-green-400' if btc_monthly_roi < 0 else 'text-red-600 dark:text-red-400' }}">
-                        {{ "%.2f"|format(btc_monthly_roi) }}%
-                    </span>
-                </div>
-
-                <!-- Top 10 Alts Performance -->
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center
-                            {{ 'border-green-500 bg-green-100 dark:bg-green-900/20' if top10_alts_perf > 10 else 'border-red-500 bg-red-100 dark:bg-red-900/20' }}">
-                            {% if top10_alts_perf > 10 %}
-                                <svg class="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
-                                </svg>
-                            {% endif %}
-                        </div>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Top 10 Alts Performance > 10%</span>
-                    </div>
-                    <span class="text-sm {{ 'text-green-600 dark:text-green-400' if top10_alts_perf > 10 else 'text-red-600 dark:text-red-400' }}">
-                        {{ "%.2f"|format(top10_alts_perf) }}%
-                    </span>
-                </div>
-
-                                 <!-- Altcoin Volume Dominance -->
-                 <div class="flex items-center justify-between">
-                     <div class="flex items-center gap-2">
-                         <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center
-                             {{ 'border-green-500 bg-green-100 dark:bg-green-900/20' if volume_dominance > 60 else 'border-red-500 bg-red-100 dark:bg-red-900/20' }}">
-                             {% if volume_dominance > 60 %}
-                                 <svg class="w-3 h-3 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                                     <path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"/>
-                                 </svg>
-                             {% endif %}
-                         </div>
-                         <span class="text-sm text-gray-600 dark:text-gray-400">Altcoin Volume Dominance (24h) > 60%</span>
-                     </div>
-                     <span class="text-sm {{ 'text-green-600 dark:text-green-400' if volume_dominance > 60 else 'text-red-600 dark:text-red-400' }}">
-                         {{ "%.2f"|format(volume_dominance) }}%
-                     </span>
-                 </div>
+                {% endfor %}
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-4 mb-4">
-            <!-- BTC Monthly ROI -->
+            <!-- Altcoin breadth vs BTC -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">BTC Monthly ROI</h3>
-                    <span class="px-2 py-1 rounded-full text-xs
-                        {% if btc_monthly_roi and btc_monthly_roi < 0 %}
-                            bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
-                        {% else %}
-                            bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200
-                        {% endif %}">
-                        {{ "%.2f"|format(btc_monthly_roi) if btc_monthly_roi else 'N/A' }}%
+                    <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Alts Beating BTC</h3>
+                    <span class="px-2 py-1 rounded-full text-xs {{ badge(cond.alt_breadth.met) }}">
+                        {{ num(v.alt_breadth, '%.0f', '%') }}
                     </span>
                 </div>
-                <p class="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">Negative values suggest money flowing to alts</p>
+                <p class="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">Share of the top 50 altcoins that outperformed Bitcoin over 30 days. Target ≥ 75%. Median of the top 10: {{ signed(v.top10_median_vs_btc) }} vs BTC.</p>
             </div>
 
-            <!-- Top 10 Alts Performance -->
+            <!-- Altcoin Volume Share -->
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Top 10 Alts vs BTC</h3>
-                    <span class="px-2 py-1 rounded-full text-xs
-                        {% if top10_alts_perf and top10_alts_perf > 10 %}
-                            bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
-                        {% else %}
-                            bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200
-                        {% endif %}">
-                        {{ "%.2f"|format(top10_alts_perf) if top10_alts_perf else 'N/A' }}%
+                    <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Altcoin Volume (24h)</h3>
+                    <span class="px-2 py-1 rounded-full text-xs {{ badge(cond.alt_volume_share.met) }}">
+                        {{ num(v.alt_volume_share, '%.1f', '%') }}
                     </span>
                 </div>
-                <p class="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">30-day performance vs Bitcoin</p>
+                <p class="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">Altcoins' share of 24h trading volume among the top 250 coins (Bitcoin + altcoins). Target > 60%.</p>
             </div>
 
-                         <!-- Altcoin Volume Dominance -->
-             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
-                 <div class="flex items-center justify-between">
-                     <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Altcoin Volume (24h)</h3>
-                     <span class="px-2 py-1 rounded-full text-xs
-                         {% if volume_dominance and volume_dominance > 60 %}
-                             bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
-                         {% else %}
-                             bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200
-                         {% endif %}">
-                         {{ "%.2f"|format(volume_dominance) if volume_dominance else 'N/A' }}%
-                     </span>
-                 </div>
-                 <p class="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">24-hour altcoin trading volume dominance (excludes Bitcoin & stablecoins)</p>
-             </div>
+            <!-- BTC 30-day change (context) -->
+            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">BTC 30-Day Change</h3>
+                    <span class="px-2 py-1 rounded-full text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+                        {{ signed(v.btc_roi_30d) }}
+                    </span>
+                </div>
+                <p class="text-[10px] text-gray-600 dark:text-gray-400 mt-0.5">Context, not a condition: a falling Bitcoin can mean rotation into alts or a market-wide sell-off.</p>
+            </div>
         </div>
+
+        <p class="text-[10px] text-gray-500 dark:text-gray-400 mb-2">
+            Altcoin figures exclude stablecoins and tokenized real-world assets (gold, treasuries, funds), which make up {{ num(v.pegged_share, '%.1f', '%') }} of the total crypto market cap. The TradingView charts below use TradingView's own indices, which include stablecoins.
+        </p>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <!-- Bitcoin Dominance -->
             <div class="card">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Bitcoin Dominance</h3>
-                    <span id="bitcoin-dominance" class="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 rounded-full text-xs">
-                        {{ "%.2f"|format(bitcoin_dominance) }}%
+                    <span class="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 rounded-full text-xs">
+                        {{ num(v.btc_dominance, '%.2f', '%') }}
                     </span>
                 </div>
-                <p class="metric-target">Target for Alt Season: < 45%</p>
+                <p class="metric-target">Target for Alt Season: &lt; 45% · Including stablecoins (standard BTC.D): {{ num(v.btc_dominance_standard, '%.1f', '%') }}</p>
                 <div class="chart-container">
-                    <div id="btc_dominance_chart" class="tradingview-chart"></div>
+                    <div id="btc_dominance_chart" class="tradingview-chart" data-symbol="CRYPTOCAP:BTC.D"></div>
                 </div>
             </div>
 
@@ -476,12 +372,13 @@
             <div class="card">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Altcoin Market Cap</h3>
-                    <span id="altcoin-market-cap" class="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 rounded-full text-xs">
-                        ${{ "{:,.1f}".format(altcoin_market_cap / 1e9) }}B
+                    <span class="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 rounded-full text-xs">
+                        {% if v.altcoin_market_cap is none %}—{% else %}${{ "{:,.1f}".format(v.altcoin_market_cap / 1e9) }}B{% endif %}
                     </span>
                 </div>
+                <p class="metric-target">All coins except Bitcoin, stablecoins and tokenized assets. Chart: TOTAL2 (includes stablecoins).</p>
                 <div class="chart-container">
-                    <div id="altcoin_market_cap" class="tradingview-chart"></div>
+                    <div id="altcoin_market_cap" class="tradingview-chart" data-symbol="CRYPTOCAP:TOTAL2"></div>
                 </div>
             </div>
 
@@ -489,13 +386,13 @@
             <div class="card">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">ETH/BTC Ratio</h3>
-                    <span id="eth-btc-ratio" class="px-2 py-0.5 bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 rounded-full text-xs">
-                        {{ "%.5f"|format(eth_btc_ratio) }}
+                    <span class="px-2 py-0.5 bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200 rounded-full text-xs">
+                        {{ num(v.eth_btc, '%.5f') }}
                     </span>
                 </div>
                 <p class="metric-target">Target for Alt Season: > 0.07</p>
                 <div class="chart-container">
-                    <div id="eth_btc_chart" class="tradingview-chart"></div>
+                    <div id="eth_btc_chart" class="tradingview-chart" data-symbol="BINANCE:ETHBTC"></div>
                 </div>
             </div>
 
@@ -503,13 +400,13 @@
             <div class="card">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Altcoin Market Cap Dominance</h3>
-                    <span id="altcoin-dominance-ratio" class="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 rounded-full text-xs">
-                        {{ "%.2f"|format(altcoin_dominance_ratio * 100) if altcoin_dominance_ratio else 'N/A' }}%
+                    <span class="px-2 py-0.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200 rounded-full text-xs">
+                        {{ num(v.altcoin_dominance, '%.2f', '%') }}
                     </span>
                 </div>
-                <p class="metric-target">Ratio of Total Altcoin Market Cap to Total Crypto Market Cap (NOT volume)</p>
+                <p class="metric-target">Altcoins' share of the crypto market cap, excluding stablecoins and tokenized assets. Chart: TOTAL2/TOTAL (includes stablecoins).</p>
                 <div class="chart-container">
-                    <div id="top100_vs_btc_chart" class="tradingview-chart"></div>
+                    <div id="top100_vs_btc_chart" class="tradingview-chart" data-symbol="CRYPTOCAP:TOTAL2/CRYPTOCAP:TOTAL"></div>
                 </div>
             </div>
         </div>
@@ -518,44 +415,38 @@
             <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Bitcoin RSI (14-day)</h3>
-                    {% if bitcoin_rsi %}
+                    {% if v.btc_rsi is not none %}
                     <div class="flex items-center gap-2">
                         <span class="px-3 py-1 rounded-full text-xs
-                            {% if bitcoin_rsi >= 70 %}
+                            {% if v.btc_rsi >= 70 %}
                                 bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200
-                            {% elif bitcoin_rsi <= 30 %}
+                            {% elif v.btc_rsi <= 30 %}
                                 bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200
                             {% else %}
                                 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300
                             {% endif %}">
-                            {{ bitcoin_rsi|round(2) }}
+                            {{ '%.1f'|format(v.btc_rsi) }}
                         </span>
                         <span class="text-xs text-gray-600 dark:text-gray-400">
-                            {% if bitcoin_rsi >= 70 %}
-                                Overbought
-                            {% elif bitcoin_rsi <= 30 %}
-                                Oversold
-                            {% else %}
-                                Neutral
-                            {% endif %}
+                            {% if v.btc_rsi >= 70 %}Overbought{% elif v.btc_rsi <= 30 %}Oversold{% else %}Neutral{% endif %}
                         </span>
                     </div>
                     {% else %}
                     <span class="text-xs text-gray-500 dark:text-gray-400">Unavailable</span>
                     {% endif %}
                 </div>
-                
-                {% if bitcoin_rsi %}
-                <!-- RSI Meter -->
+                <p class="metric-target">Daily closes, Wilder's smoothing (the standard RSI, as on TradingView). Context, not a condition.</p>
+
+                {% if v.btc_rsi is not none %}
                 <div class="mt-2 bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
                     <div class="h-full transition-all duration-500"
-                         style="width: {{ bitcoin_rsi }}%; background-color: {% if bitcoin_rsi >= 70 %}#ef4444{% elif bitcoin_rsi <= 30 %}#22c55e{% else %}#64748b{% endif %}">
+                         style="width: {{ v.btc_rsi }}%; background-color: {% if v.btc_rsi >= 70 %}#ef4444{% elif v.btc_rsi <= 30 %}#22c55e{% else %}#64748b{% endif %}">
                     </div>
                 </div>
                 <div class="flex justify-between mt-1">
-                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Oversold (<30)</span>
+                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Oversold (&lt;30)</span>
                     <span class="text-[10px] text-gray-500 dark:text-gray-400">Neutral</span>
-                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Overbought (>70)</span>
+                    <span class="text-[10px] text-gray-500 dark:text-gray-400">Overbought (&gt;70)</span>
                 </div>
                 {% endif %}
             </div>
@@ -566,28 +457,31 @@
                 <div class="flex flex-col">
                     <div class="flex items-center justify-between mb-2">
                         <h3 class="text-base font-semibold text-gray-800 dark:text-gray-200">Fear & Greed Index</h3>
+                        {% if v.fear_greed is not none %}
+                        {% set fg = v.fear_greed %}
                         <div class="flex items-center gap-1">
-                            <span id="fear-greed-value" class="px-2 py-0.5 rounded-full text-xs
-                                {{ 'bg-red-100 text-red-800' if fear_greed.value|int < 25 else
-                                   'bg-orange-100 text-orange-800' if fear_greed.value|int < 45 else
-                                   'bg-yellow-100 text-yellow-800' if fear_greed.value|int < 55 else
-                                   'bg-green-100 text-green-800' if fear_greed.value|int < 75 else
+                            <span class="px-2 py-0.5 rounded-full text-xs
+                                {{ 'bg-red-100 text-red-800' if fg < 25 else
+                                   'bg-orange-100 text-orange-800' if fg < 45 else
+                                   'bg-yellow-100 text-yellow-800' if fg < 55 else
+                                   'bg-green-100 text-green-800' if fg < 75 else
                                    'bg-emerald-100 text-emerald-800' }}">
-                                {{ fear_greed.value }}
+                                {{ fg }}
                             </span>
-                            <span id="fear-greed-label" class="text-xs text-gray-600 dark:text-gray-400">
-                                {{ fear_greed.value_classification }}
-                            </span>
+                            <span class="text-xs text-gray-600 dark:text-gray-400">{{ v.fear_greed_label }}</span>
                         </div>
+                        {% else %}
+                        <span class="text-xs text-gray-500 dark:text-gray-400">Unavailable</span>
+                        {% endif %}
                     </div>
                     <p class="metric-target">Target for Alt Season: > 65 (Greed/Extreme Greed)</p>
-                    
-                    <!-- Fear & Greed Meter -->
+                    {% if v.fear_greed is not none %}
                     <div class="mt-2 bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden">
-                        <div id="fear-greed-meter" class="h-full transition-all duration-500" 
-                             style="width: {{ fear_greed.value }}%; background-color: {% if fear_greed.value|int < 25 %}#ef4444{% elif fear_greed.value|int < 45 %}#f97316{% elif fear_greed.value|int < 55 %}#eab308{% elif fear_greed.value|int < 75 %}#22c55e{% else %}#10b981{% endif %}">
+                        <div class="h-full transition-all duration-500"
+                             style="width: {{ v.fear_greed }}%; background-color: {% if v.fear_greed < 25 %}#ef4444{% elif v.fear_greed < 45 %}#f97316{% elif v.fear_greed < 55 %}#eab308{% elif v.fear_greed < 75 %}#22c55e{% else %}#10b981{% endif %}">
                         </div>
                     </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -616,82 +510,32 @@
             "hide_volume": true,
         };
 
-        function createWidget(symbol, containerId) {
-            console.log(`Starting widget creation for ${symbol} in ${containerId}`);
-            
-            const widget = new TradingView.widget({
+        function createWidget(containerId, theme) {
+            const container = document.getElementById(containerId);
+            new TradingView.widget({
                 ...chartConfig,
-                "symbol": symbol,
+                "theme": theme || chartConfig.theme,
+                "symbol": container.getAttribute('data-symbol'),
                 "container_id": containerId,
-                "callback": function() {
-                    console.log(`Widget callback triggered for ${symbol}`);
-                    
-                    if (containerId === "btc_dominance_chart") {
-                        console.log("BTC Dominance widget detected");
-                        
-                        this.onChartReady(() => {
-                            console.log("Chart ready event triggered");
-                            
-                            // Subscribe to real-time updates
-                            this.subscribe('onRealtimeCallback', function(bar) {
-                                console.log("Realtime update received:", bar);
-                                if (bar && bar.close) {
-                                    document.getElementById('bitcoin-dominance').textContent = 
-                                        `${bar.close.toFixed(2)}%`;
-                                    console.log("Updated price to:", bar.close);
-                                }
-                            });
-
-                            // Get initial data
-                            this.activeChart().executeActionById('chartReset');
-                            
-                            // Wait a bit for data to load
-                            setTimeout(() => {
-                                const lastBar = this.activeChart().getVisibleRange();
-                                console.log("Visible range:", lastBar);
-                                
-                                if (lastBar) {
-                                    const price = this.activeChart().getSeriesData().close;
-                                    console.log("Initial price:", price);
-                                    if (price) {
-                                        document.getElementById('bitcoin-dominance').textContent = 
-                                            `${price.toFixed(2)}%`;
-                                    }
-                                }
-                            }, 1000);
-                        });
-                    }
-                }
             });
         }
 
+        const chartIds = ["btc_dominance_chart", "altcoin_market_cap", "eth_btc_chart", "top100_vs_btc_chart"];
+
         document.addEventListener('DOMContentLoaded', function() {
-            setTimeout(() => {
-                createWidget("CRYPTOCAP:BTC.D", "btc_dominance_chart");
-                createWidget("CRYPTOCAP:TOTAL2", "altcoin_market_cap");
-                createWidget("BINANCE:ETHBTC", "eth_btc_chart");
-                createWidget("TOTAL2/TOTAL", "top100_vs_btc_chart");
-            }, 100);
+            setTimeout(() => chartIds.forEach(id => createWidget(id)), 100);
         });
 
-        // Dark mode toggle functionality
+        // Dark mode toggle (only if the page has a toggle button)
         const darkModeToggle = document.getElementById('darkModeToggle');
-        
-        darkModeToggle.addEventListener('click', () => {
-            document.documentElement.classList.toggle('dark');
-            localStorage.setItem('darkMode', document.documentElement.classList.contains('dark'));
-            
-            // Update TradingView charts theme
-            const charts = document.querySelectorAll('.tradingview-chart');
-            charts.forEach(chart => {
-                const widget = new TradingView.widget({
-                    ...chartConfig,
-                    "theme": document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-                    "symbol": chart.getAttribute('data-symbol'),
-                    "container_id": chart.id,
-                });
+        if (darkModeToggle) {
+            darkModeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                const dark = document.documentElement.classList.contains('dark');
+                localStorage.setItem('darkMode', dark);
+                chartIds.forEach(id => createWidget(id, dark ? 'dark' : 'light'));
             });
-        });
+        }
 
         // Toggle checklist functionality
         function toggleChecklist() {
@@ -726,17 +570,17 @@
             }, 300);
             
             // Save dismissal to localStorage
-            localStorage.setItem('bannerDismissed', Date.now().toString());
+            localStorage.setItem('bannerDismissed_v2', Date.now().toString());
         }
         
         function checkBannerVisibility() {
             const banner = document.getElementById('update-banner');
-            const dismissed = localStorage.getItem('bannerDismissed');
-            const bannerCreated = localStorage.getItem('bannerCreated');
+            const dismissed = localStorage.getItem('bannerDismissed_v2');
+            const bannerCreated = localStorage.getItem('bannerCreated_v2');
             
             // Set banner creation time if not set (first visit)
             if (!bannerCreated) {
-                localStorage.setItem('bannerCreated', Date.now().toString());
+                localStorage.setItem('bannerCreated_v2', Date.now().toString());
             }
             
             // Check if banner was manually dismissed

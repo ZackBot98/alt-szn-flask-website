@@ -1,7 +1,7 @@
 {
-    "name": "Alt Season Indicators - Real-Time Crypto Market Analysis Dashboard",
+    "name": "Alt Season Indicators - Crypto Market Analysis Dashboard",
     "short_name": "Alt Season",
-    "description": "Track real-time cryptocurrency market indicators to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.",
+    "description": "Track cryptocurrency market indicators, updated twice a day, to detect alt season opportunities. Monitor Bitcoin dominance, ETH/BTC ratio, Fear & Greed index, RSI, and more for accurate alt season detection.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#1f2937",
