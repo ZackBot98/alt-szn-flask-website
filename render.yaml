@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: altsignal-web
+    runtime: python
+    # Starter (always on), not free: a free instance sleeps after 15 idle
+    # minutes, so the 14:00/22:00 UTC pulls would not run and every wake-up
+    # would spend a full refresh (~75 CoinGecko calls) of the monthly budget.
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    # One worker with threads; see gunicorn.conf.py for why.
+    startCommand: gunicorn -c gunicorn.conf.py wsgi:app
+    # Liveness only (always 200 while serving); data state is in the body.
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      # Secrets: `sync: false` makes Render ask for each value when the
+      # Blueprint is created.
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: GOOGLE_ANALYTICS_ID
+        sync: false

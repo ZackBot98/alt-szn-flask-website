@@ -1,18 +1,12 @@
+"""WSGI entry point: `gunicorn -c gunicorn.conf.py wsgi:app` (Render) or `python wsgi.py` (local)."""
+
 import os
-import sys
 
-# Add your project directory to the sys.path
-project_home = '/home/thealtsignal/alt-szn-flask-website'
-if project_home not in sys.path:
-    sys.path.append(project_home)
+from app import create_app
 
-from app import app as application
-
-# Add this for static files with absolute path
-from werkzeug.middleware.shared_data import SharedDataMiddleware
-application.wsgi_app = SharedDataMiddleware(application.wsgi_app, {
-    '/static': os.path.join('/home/thealtsignal/alt-szn-flask-website', 'static')
-})
+app = create_app()
 
 if __name__ == "__main__":
-    app.run()
+    # No reloader: it would import the app twice and start two refreshers.
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "8000")),
+            debug=os.getenv("FLASK_DEBUG") == "1", use_reloader=False)

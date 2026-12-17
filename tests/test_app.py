@@ -1,0 +1,234 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from app import EXTENSION_KEY, create_app
+from app.cache import MarketDataCache
+from app.coingecko import CoinGeckoClient, RateLimiter, UsageTracker
+from app.indicators import compute_rsi, is_alt_season
+from app.scheduler import RefreshScheduler, next_pull_time, previous_pull_time, refresh_due
+
+PULLS = (14, 22)
+
+
+def good_fetchers(**overrides):
+    values = {
+        "market_data": {"market_cap_percentage": {"btc": 58.2}, "total_market_cap": {"usd": 3.2e12}},
+        "eth_btc_ratio": 0.0345,
+        "bitcoin_rsi": 52.1,
+        "btc_monthly_roi": 4.2,
+        "top10_alts_performance": -3.5,
+        "altcoin_volume_dominance": 41.7,
+        "fear_greed": {"value": "61", "value_classification": "Greed"},
+    }
+    values.update(overrides)
+    return {key: (lambda v=value: v) for key, value in values.items()}
+
+
+@pytest.fixture
+def make_app(tmp_path):
+    def _make(fetchers=None, refresh=True):
+        app = create_app(
+            {"ENABLE_SCHEDULER": False, "CACHE_SNAPSHOT_PATH": str(tmp_path / "snap.json"), "TESTING": True},
+            fetchers=fetchers or good_fetchers(),
+        )
+        if refresh:
+            app.extensions[EXTENSION_KEY].cache.refresh()
+        return app
+    return _make
+
+
+# --- routes ------------------------------------------------------------------
+
+def test_index_renders_cached_data(make_app):
+    client = make_app().test_client()
+    resp = client.get("/")
+    assert resp.status_code == 200
+    body = resp.get_data(as_text=True)
+    assert "58.20%" in body
+    assert "Not Alt Season Yet" in body
+    assert resp.headers["X-Content-Type-Options"] == "nosniff"
+
+
+def test_index_is_503_until_first_refresh(make_app):
+    resp = make_app(refresh=False).test_client().get("/")
+    assert resp.status_code == 503
+    assert resp.headers["Retry-After"] == "60"
+    assert "loading" in resp.get_data(as_text=True)
+
+
+def test_healthz_is_200_even_without_data(make_app):
+    resp = make_app(refresh=False).test_client().get("/healthz")
+    assert resp.status_code == 200
+    assert resp.get_json()["data"] == "warming_up"
+
+
+def test_healthz_reports_ok_after_refresh(make_app):
+    body = make_app().test_client().get("/healthz").get_json()
+    assert body["status"] == "ok" and body["data"] == "ok"
+
+
+def test_status_json(make_app):
+    body = make_app().test_client().get("/status").get_json()
+    assert body["status"] == "healthy"
+    assert body["cache"]["failed_keys_last_refresh"] == []
+    assert body["pull_schedule"]["daily_times"] == [14, 22]
+    assert "COINGECKO_API_KEY" not in str(body)
+
+
+@pytest.mark.parametrize("path,mimetype", [
+    ("/robots.txt", "text/plain"),
+    ("/sitemap.xml", "application/xml"),
+    ("/manifest.json", "application/json"),
+    ("/favicon.ico", "image/svg+xml"),
+    ("/static/images/icon.svg", "image/svg+xml"),
+])
+def test_static_routes(make_app, path, mimetype):
+    resp = make_app().test_client().get(path)
+    assert resp.status_code == 200
+    assert resp.mimetype == mimetype
+
+
+def test_changelog(make_app):
+    assert make_app().test_client().get("/changelog").status_code == 200
+
+
+# --- cache -------------------------------------------------------------------
+
+def test_failed_fetch_keeps_previous_value(tmp_path):
+    state = {"eth": 0.05}
+    fetchers = good_fetchers()
+    fetchers["eth_btc_ratio"] = lambda: state["eth"]
+    cache = MarketDataCache(fetchers, str(tmp_path / "snap.json"))
+    cache.refresh()
+    state["eth"] = None
+    snap = cache.refresh()
+    assert snap.data["eth_btc_ratio"] == 0.05
+    assert snap.failed_keys == ("eth_btc_ratio",)
+
+
+def test_total_failure_keeps_snapshot_and_timestamp(tmp_path):
+    cache = MarketDataCache(good_fetchers(), str(tmp_path / "snap.json"))
+    first = cache.refresh()
+    cache.fetchers = {key: (lambda: None) for key in cache.fetchers}
+    assert cache.refresh() is first
+    assert cache.last_attempt_ok is False
+
+
+def test_fetcher_exception_is_contained(tmp_path):
+    fetchers = good_fetchers()
+    fetchers["bitcoin_rsi"] = lambda: 1 / 0
+    snap = MarketDataCache(fetchers, str(tmp_path / "snap.json")).refresh()
+    assert "bitcoin_rsi" in snap.failed_keys and snap.ready
+
+
+def test_snapshot_round_trip(tmp_path):
+    path = str(tmp_path / "snap.json")
+    original = MarketDataCache(good_fetchers(), path).refresh()
+    restored = MarketDataCache({}, path)
+    assert restored.load_snapshot()
+    assert restored.snapshot().data == original.data
+    assert restored.snapshot().refreshed_at == original.refreshed_at
+
+
+def test_corrupt_snapshot_is_ignored(tmp_path):
+    path = tmp_path / "snap.json"
+    path.write_text("{not json")
+    assert MarketDataCache({}, str(path)).load_snapshot() is False
+
+
+# --- schedule ----------------------------------------------------------------
+
+def utc(*args):
+    return datetime(*args, tzinfo=timezone.utc)
+
+
+def test_next_and_previous_pull_times():
+    assert next_pull_time(utc(2026, 1, 1, 10), PULLS) == utc(2026, 1, 1, 14)
+    assert next_pull_time(utc(2026, 1, 1, 14), PULLS) == utc(2026, 1, 1, 22)
+    assert next_pull_time(utc(2026, 1, 1, 23), PULLS) == utc(2026, 1, 2, 14)
+    assert previous_pull_time(utc(2026, 1, 1, 10), PULLS) == utc(2025, 12, 31, 22)
+    assert previous_pull_time(utc(2026, 1, 1, 14), PULLS) == utc(2026, 1, 1, 14)
+
+
+def test_refresh_due():
+    now = utc(2026, 1, 1, 15)
+    assert refresh_due(None, now, PULLS)
+    assert refresh_due(utc(2026, 1, 1, 13, 59), now, PULLS)
+    assert not refresh_due(utc(2026, 1, 1, 14, 2), now, PULLS)
+
+
+def test_scheduler_tick_refreshes_when_due_and_sleeps_until_next_pull(tmp_path):
+    cache = MarketDataCache(good_fetchers(), str(tmp_path / "snap.json"))
+    scheduler = RefreshScheduler(cache, PULLS)
+    wait = scheduler._tick(datetime.now(timezone.utc))
+    assert cache.snapshot().ready
+    assert timedelta(0) < wait <= timedelta(hours=24)
+
+
+def test_scheduler_retries_sooner_after_total_failure(tmp_path):
+    cache = MarketDataCache({"market_data": lambda: None}, str(tmp_path / "snap.json"))
+    scheduler = RefreshScheduler(cache, PULLS, retry_minutes=15)
+    assert scheduler._tick(datetime.now(timezone.utc)) <= timedelta(minutes=15)
+
+
+# --- indicators & client -----------------------------------------------------
+
+def test_compute_rsi_bounds():
+    assert compute_rsi([float(p) for p in range(1, 40)]) == 100.0
+    falling = compute_rsi([float(p) for p in range(40, 1, -1)])
+    assert falling is not None and falling < 1
+    assert compute_rsi([1.0, 2.0]) is None
+
+
+def test_is_alt_season():
+    values = {
+        "bitcoin_dominance": 40, "eth_btc_ratio": 0.08, "fear_greed": {"value": "70"},
+        "btc_monthly_roi": -2, "top10_alts_performance": 15, "altcoin_volume_dominance": 65,
+    }
+    assert is_alt_season(values)
+    assert not is_alt_season({**values, "bitcoin_dominance": 50})
+    assert not is_alt_season({**values, "fear_greed": None})
+
+
+class FakeResponse:
+    def __init__(self, status, body=None, headers=None):
+        self.status_code = status
+        self.ok = 200 <= status < 300
+        self._body = body
+        self.headers = headers or {}
+
+    def json(self):
+        return self._body
+
+
+class FakeSession:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.headers = {}
+        self.calls = 0
+
+    def get(self, url, params=None, timeout=None):
+        self.calls += 1
+        return self.responses.pop(0)
+
+
+def make_client(responses, monthly=10000):
+    session = FakeSession(responses)
+    client = CoinGeckoClient("https://example.test/", "key", RateLimiter(1000),
+                             UsageTracker(monthly, 1.0), session=session, sleep=lambda s: None)
+    return client, session
+
+
+def test_client_retries_429_then_succeeds():
+    client, session = make_client([FakeResponse(429, headers={"Retry-After": "1"}), FakeResponse(200, {"ok": 1})])
+    assert client.get("global") == {"ok": 1}
+    assert session.calls == 2
+    assert session.headers["x-cg-demo-api-key"] == "key"
+
+
+def test_client_returns_none_on_error_and_respects_budget():
+    client, session = make_client([FakeResponse(500), FakeResponse(200, {})], monthly=1)
+    assert client.get("global") is None
+    assert client.get("global") is None  # budget of 1 used up
+    assert session.calls == 1
