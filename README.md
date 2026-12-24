@@ -206,6 +206,20 @@ The dashboard considers it an alt season when **ALL** of the following condition
 - **Startup Performance**: Pre-loaded cache ensures fast first-visitor experience
 - **Monthly API Usage**: Typically stays well under 8,000 calls/month
 
+## Deployment (Render)
+
+The site deploys to [Render](https://render.com) from `render.yaml`:
+
+1. In Render, choose **New → Blueprint** and select this repository.
+2. When prompted, set `COINGECKO_API_KEY` (required) and `GOOGLE_ANALYTICS_ID` (optional).
+3. Render installs `requirements.txt` and starts `gunicorn app:app` with a single worker,
+   because the cache and API-usage counter live in process memory.
+
+Notes:
+- On the free plan the service sleeps when idle. Each wake-up reloads every indicator from
+  CoinGecko, which uses API calls and makes the first visitor wait.
+- `wsgi.py` is only used by the old PythonAnywhere setup.
+
 ## Links
 
 - [Buy Me a Coffee](https://buymeacoffee.com/thealtsignal)
