@@ -7,9 +7,8 @@ import logging
 import os
 from dotenv import load_dotenv
 
-# RSI Implementation: Uses standard 14-period exponential moving average method
-# Data Source: CoinGecko OHLC endpoint for hourly price data (more accurate than daily)
-# Rate Limit Impact: No additional API calls (replaces existing market_chart call)
+# RSI Implementation: Standard 14-day RSI (Wilder's smoothing) on daily closes
+# Data Source: CoinGecko market_chart endpoint, with extra history so the smoothing settles
 
 # Load environment variables
 load_dotenv()
@@ -31,6 +30,15 @@ class Config:
     SAFETY_MARGIN = 0.8  # Use only 80% of available calls for safety
     # Daily pull schedule (UTC times)
     PULL_TIMES = [14, 22]  # 2 PM and 10 PM UTC
+    # Stablecoin list is refetched once it is older than this
+    STABLECOIN_CACHE_HOURS = 24
+    # Metrics that fail to refresh are retried on later visits, a limited number of
+    # times so an API outage can't burn through the monthly call budget
+    FAILED_REFRESH_RETRIES = 3
+    FAILED_REFRESH_RETRY_MINUTES = 10
+    # RSI settings
+    RSI_PERIOD = 14
+    RSI_HISTORY_DAYS = 120
 
 app = Flask(__name__)
 
@@ -101,43 +109,51 @@ class CacheManager:
         }
     
     def get_stablecoin_ids(self):
-        """Get cached stablecoin IDs or fetch if not available"""
-        if 'stablecoin_ids' not in self.cache:
-            # Fetch stablecoins once and cache them
-            stablecoin_ids = set()
-            stablecoin_page = 1
-            stablecoin_per_page = 250
-            
-            while True:
-                stablecoin_data = make_coingecko_request('coins/markets', {
-                    'vs_currency': 'usd',
-                    'category': 'stablecoins',
-                    'per_page': stablecoin_per_page,
-                    'page': stablecoin_page,
-                    'order': 'market_cap_desc'
-                })
-                
-                if not stablecoin_data or len(stablecoin_data) == 0:
-                    break
-                    
-                for coin in stablecoin_data:
-                    if 'id' in coin:
-                        stablecoin_ids.add(coin['id'])
-                
-                if len(stablecoin_data) < stablecoin_per_page:
-                    break
-                    
-                stablecoin_page += 1
-                time.sleep(0.5)  # Rate limiting
-                
-                # Safety check to prevent infinite loops
-                if stablecoin_page > 50:  # Maximum reasonable number of pages for stablecoins
-                    break
-            
-            # Cache the stablecoin IDs for 24 hours (stablecoins don't change often)
-            self.set('stablecoin_ids', stablecoin_ids, datetime.now(timezone.utc))
+        """Get cached stablecoin IDs, refetching when missing or older than 24 hours.
+
+        Returns None if no complete list is available, so callers don't count
+        stablecoins as altcoins.
+        """
+        cached_ids, fetched_at = self.cache.get('stablecoin_ids', (None, None))
+        now = datetime.now(timezone.utc)
+        if cached_ids and now - fetched_at < timedelta(hours=Config.STABLECOIN_CACHE_HOURS):
+            return cached_ids
         
-        return self.cache['stablecoin_ids'][0]  # Return the set from (value, timestamp)
+        stablecoin_ids = self._fetch_stablecoin_ids()
+        if not stablecoin_ids:
+            # Never cache a failed or partial fetch; an older complete list still works
+            logger.warning("⚠️ STABLECOINS: Fetch failed, " + ("using previous list" if cached_ids else "no list available"))
+            return cached_ids
+        
+        self.set('stablecoin_ids', stablecoin_ids, now)
+        return stablecoin_ids
+
+    def _fetch_stablecoin_ids(self):
+        """Fetch every page of stablecoin IDs, or None if any page fails"""
+        stablecoin_ids = set()
+        per_page = 250
+        
+        # Safety limit of 50 pages to prevent infinite loops
+        for page in range(1, 51):
+            stablecoin_data = make_coingecko_request('coins/markets', {
+                'vs_currency': 'usd',
+                'category': 'stablecoins',
+                'per_page': per_page,
+                'page': page,
+                'order': 'market_cap_desc'
+            })
+            
+            if stablecoin_data is None:
+                return None
+            
+            stablecoin_ids.update(coin['id'] for coin in stablecoin_data if 'id' in coin)
+            
+            if len(stablecoin_data) < per_page:
+                break
+            
+            time.sleep(0.5)  # Rate limiting
+        
+        return stablecoin_ids
 
     def cleanup(self):
         current_time = datetime.now(timezone.utc)
@@ -189,80 +205,85 @@ class RateLimiter:
 rate_limiter = RateLimiter(Config.MAX_REQUESTS_PER_MINUTE)
 
 def preload_cache():
-    """Pre-load all cached data on app startup to ensure first visitor gets cached data"""
-    try:
-        # Use centralized cache to fetch all data at once
-        centralized_cache.refresh_all_data()
-        logger.info("✅ PRELOAD COMPLETE: All data loaded into centralized cache")
-        
-    except Exception as e:
-        logger.error(f"❌ PRELOAD FAILED: {str(e)}")
-        pass  # Silently continue if pre-loading fails
+    """Load all metrics into the centralized cache"""
+    centralized_cache.refresh_all_data()
 
 class CentralizedCache:
+    # Metric key -> name shown to visitors
+    METRICS = {
+        'market_data': 'Bitcoin Dominance and Altcoin Market Cap',
+        'eth_btc_ratio': 'ETH/BTC Ratio',
+        'bitcoin_rsi': 'Bitcoin RSI',
+        'btc_monthly_roi': 'BTC Monthly ROI',
+        'top10_alts_performance': 'Top 10 Alts',
+        'altcoin_volume_dominance': 'Altcoin Volume',
+        'fear_greed': 'Fear & Greed Index'
+    }
+    
     def __init__(self):
         self.data = {}
         self.last_refresh = None
         self.cache_hits = 0
-        self.next_refresh = None
-    
-    def needs_refresh(self):
-        """Only refresh during scheduled pulls, not automatically every 12 hours"""
-        # Only refresh if we've never refreshed before (first launch)
-        if not self.last_refresh:
-            return True
-        
-        # Check if it's time for a scheduled pull
-        current_utc = datetime.now(timezone.utc)
-        current_hour = current_utc.hour
-        
-        # Only refresh at 2 PM (14) and 10 PM (22) UTC
-        if current_hour in Config.PULL_TIMES:
-            # Check if we've already completed a pull for this hour
-            cache_key = f"pull_completed_{current_utc.strftime('%Y-%m-%d_%H')}"
-            if cache_key not in cache_manager.cache:
-                logger.info(f"🕐 SCHEDULED REFRESH: It's {current_hour}:00 UTC - time for data refresh")
-                return True
-            else:
-                logger.info(f"⏭️  REFRESH SKIPPED: Already completed refresh for {current_hour}:00 UTC")
-                return False
-        
-        # Never refresh automatically - only on schedule
-        return False
+        self.failed_keys = []
+        self.retries_left = 0
+        self.next_retry = None
     
     def refresh_all_data(self):
-        """Fetch all data at once and cache it"""
-        logger.info("🔄 CENTRALIZED REFRESH: Fetching all data simultaneously")
+        """Fetch every metric and cache it"""
+        logger.info("🔄 CENTRALIZED REFRESH: Fetching all data")
+        self.retries_left = Config.FAILED_REFRESH_RETRIES
+        self._refresh(list(self.METRICS))
+    
+    def retry_due(self):
+        """Whether metrics that failed to refresh should be tried again now"""
+        return bool(self.failed_keys and self.retries_left > 0
+                    and datetime.now(timezone.utc) >= self.next_retry)
+    
+    def retry_failed(self):
+        """Fetch only the metrics that failed last time"""
+        logger.info(f"🔁 RETRYING FAILED METRICS: {', '.join(self.failed_keys)}")
+        self.retries_left -= 1
+        self._refresh(self.failed_keys)
+    
+    def _refresh(self, keys):
+        """Fetch the given metrics, keeping the previous value of any that fail"""
+        fetchers = {
+            'market_data': self._fetch_market_data,
+            'eth_btc_ratio': self._fetch_eth_btc_ratio,
+            'bitcoin_rsi': self._fetch_bitcoin_rsi,
+            'btc_monthly_roi': self._fetch_btc_monthly_roi,
+            'top10_alts_performance': self._fetch_top10_alts_performance,
+            'altcoin_volume_dominance': self._fetch_altcoin_volume_dominance,
+            'fear_greed': self._fetch_fear_greed_index
+        }
         
-        try:
-            # Fetch all data in sequence
-            self.data['market_data'] = self._fetch_market_data()
-            self.data['eth_btc_ratio'] = self._fetch_eth_btc_ratio()
-            self.data['bitcoin_rsi'] = self._fetch_bitcoin_rsi()
-            self.data['btc_monthly_roi'] = self._fetch_btc_monthly_roi()
-            self.data['top10_alts_performance'] = self._fetch_top10_alts_performance()
-            self.data['altcoin_volume_dominance'] = self._fetch_altcoin_volume_dominance()
-            self.data['fear_greed'] = self._fetch_fear_greed_index()
+        failed = []
+        for key in keys:
+            try:
+                value = fetchers[key]()
+            except Exception as e:
+                logger.error(f"❌ FETCH ERROR: {key}: {type(e).__name__}: {e}")
+                value = None
             
-            # Update timestamps
-            self.last_refresh = datetime.now(timezone.utc)
-            self.next_refresh = self.last_refresh + timedelta(hours=12) # Keep 12-hour refresh for scheduled pulls
-            
-            logger.info(f"✅ CENTRALIZED REFRESH: All data refreshed successfully at {self.last_refresh.strftime('%Y-%m-%d %H:%M:%S UTC')}")
-            logger.info(f"⏰ NEXT REFRESH: {self.next_refresh.strftime('%Y-%m-%d %H:%M:%S UTC')}")
-            
-        except Exception as e:
-            logger.error(f"❌ CENTRALIZED REFRESH FAILED: {str(e)}")
-            # Keep old data if refresh fails
+            if value is None:
+                failed.append(key)
+            else:
+                self.data[key] = value
+        
+        now = datetime.now(timezone.utc)
+        self.failed_keys = failed
+        self.next_retry = now + timedelta(minutes=Config.FAILED_REFRESH_RETRY_MINUTES)
+        if len(failed) < len(keys):
+            self.last_refresh = now
+        
+        if failed:
+            logger.warning(f"⚠️ REFRESH INCOMPLETE: Failed: {', '.join(failed)} (previous values kept)")
+        else:
+            logger.info("✅ CENTRALIZED REFRESH: All requested data refreshed successfully")
     
     def get(self, key):
-        """Get data from cache, refresh if needed"""
-        if self.needs_refresh():
-            self.refresh_all_data()
-        else:
-            self.cache_hits += 1
-            logger.debug(f"💾 CACHE HIT: {key} (using cached data)")
-        
+        """Get data from cache, or None if it has never been fetched"""
+        self.cache_hits += 1
         return self.data.get(key)
     
     def get_cache_status(self):
@@ -287,78 +308,38 @@ class CentralizedCache:
             'hours_until_next_pull': round(hours_until_pull, 1),
             'cache_hits': self.cache_hits,
             'cached_keys': list(self.data.keys()),
+            'failed_metrics': [self.METRICS[key] for key in self.failed_keys],
             'refresh_schedule': f"Only at {', '.join([f'{h}:00' for h in Config.PULL_TIMES])} UTC"
         }
     
-    def clear_all(self):
-        """Clear all cached data"""
-        self.data = {}
-        self.last_refresh = None
-        self.next_refresh = None
-        logger.info("🗑️ CACHE CLEARED: All cached data removed")
-    
-    # Private fetch methods
+    # Private fetch methods. Each returns None on failure so the old value is kept.
     def _fetch_market_data(self):
         data = make_coingecko_request('global')
-        if data and 'data' in data:
-            return data['data']
-        return {
-            'market_cap_percentage': {'btc': 0},
-            'total_market_cap': {'usd': 0}
-        }
+        if not data:
+            return None
+        market_data = data['data']
+        if market_data['total_market_cap']['usd'] <= 0 or market_data['market_cap_percentage']['btc'] <= 0:
+            return None
+        return market_data
     
     def _fetch_eth_btc_ratio(self):
         data = make_coingecko_request('simple/price', {
             'ids': 'ethereum,bitcoin',
             'vs_currencies': 'usd'
         })
-        
-        if data and 'ethereum' in data and 'bitcoin' in data:
-            eth_price = data['ethereum']['usd']
-            btc_price = data['bitcoin']['usd']
-            return eth_price / btc_price
-        return 0
+        if not data:
+            return None
+        return data['ethereum']['usd'] / data['bitcoin']['usd']
     
     def _fetch_bitcoin_rsi(self):
-        try:
-            data = make_coingecko_request('coins/bitcoin/ohlc', {
-                'vs_currency': 'usd',
-                'days': '14'
-            })
-            
-            if data and len(data) >= 14:
-                prices = [candle[4] for candle in data]
-                
-                if len(prices) < 14 or any(price <= 0 for price in prices):
-                    return None
-                    
-                deltas = [prices[i] - prices[i-1] for i in range(1, len(prices))]
-                gains = [delta if delta > 0 else 0 for delta in deltas]
-                losses = [-delta if delta < 0 else 0 for delta in deltas]
-                
-                initial_avg_gain = sum(gains[:14]) / 14
-                initial_avg_loss = sum(losses[:14]) / 14
-                
-                k = 2 / (14 + 1)
-                ema_gain = initial_avg_gain
-                ema_loss = initial_avg_loss
-                
-                for i in range(14, len(gains)):
-                    ema_gain = (gains[i] * k) + (ema_gain * (1 - k))
-                    ema_loss = (losses[i] * k) + (ema_loss * (1 - k))
-                
-                if ema_loss == 0:
-                    rsi = 100
-                else:
-                    rs = ema_gain / ema_loss
-                    rsi = 100 - (100 / (1 + rs))
-                
-                return round(rsi, 2)
-                
-        except Exception as e:
+        data = make_coingecko_request('coins/bitcoin/market_chart', {
+            'vs_currency': 'usd',
+            'days': str(Config.RSI_HISTORY_DAYS),
+            'interval': 'daily'
+        })
+        if not data:
             return None
-        
-        return None
+        return calculate_rsi([price for _, price in data['prices']], Config.RSI_PERIOD)
     
     def _fetch_btc_monthly_roi(self):
         try:
@@ -380,6 +361,8 @@ class CentralizedCache:
     def _fetch_top10_alts_performance(self):
         try:
             stablecoin_ids = cache_manager.get_stablecoin_ids()
+            if stablecoin_ids is None:
+                return None
             
             data = make_coingecko_request('coins/markets', {
                 'vs_currency': 'btc',
@@ -404,6 +387,8 @@ class CentralizedCache:
     def _fetch_altcoin_volume_dominance(self):
         try:
             stablecoin_ids = cache_manager.get_stablecoin_ids()
+            if stablecoin_ids is None:
+                return None
             
             time.sleep(1)
             
@@ -423,8 +408,10 @@ class CentralizedCache:
                     'order': 'market_cap_desc'
                 })
                 
-                if not data or len(data) == 0:
-                    break
+                if data is None:
+                    # A partial total would look valid but be wrong
+                    logger.warning(f"⚠️ VOLUME DOMINANCE: Page {page} failed, discarding partial total")
+                    return None
                     
                 for coin in data:
                     if 'total_volume' in coin and coin['total_volume']:
@@ -464,53 +451,67 @@ class CentralizedCache:
             return None
     
     def _fetch_fear_greed_index(self):
-        try:
-            response = requests.get(Config.FEAR_GREED_API, timeout=10)
-            response.raise_for_status()
-            data = response.json()
-            
-            if not data or 'data' not in data or not data['data']:
-                return {'value': '0', 'value_classification': 'Unknown'}
-                
-            return {
-                'value': str(data['data'][0].get('value', '0')),
-                'value_classification': data['data'][0].get('value_classification', 'Unknown')
-            }
-        except (requests.RequestException, ValueError, KeyError, IndexError) as e:
-            return {'value': '0', 'value_classification': 'Unknown'}
+        response = requests.get(Config.FEAR_GREED_API, timeout=10)
+        response.raise_for_status()
+        latest = response.json()['data'][0]
+        return {
+            'value': int(latest['value']),
+            'value_classification': latest['value_classification']
+        }
+
+def calculate_rsi(prices, period):
+    """Relative Strength Index with Wilder's smoothing, or None without enough prices"""
+    if len(prices) <= period:
+        return None
+    
+    deltas = [prices[i] - prices[i-1] for i in range(1, len(prices))]
+    gains = [max(delta, 0) for delta in deltas]
+    losses = [max(-delta, 0) for delta in deltas]
+    
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for gain, loss in zip(gains[period:], losses[period:]):
+        avg_gain = (avg_gain * (period - 1) + gain) / period
+        avg_loss = (avg_loss * (period - 1) + loss) / period
+    
+    if avg_loss == 0:
+        return 100.0
+    return round(100 - (100 / (1 + avg_gain / avg_loss)), 2)
 
 # Create centralized cache instance
 centralized_cache = CentralizedCache()
 
-class APIError(Exception):
-    pass
-
 def make_coingecko_request(endpoint, params=None):
-    # Check API usage limits before making request
-    if not cache_manager.track_api_call():
-        return None
-    
-    # Wait for rate limiter to allow the request
-    rate_limiter.wait_if_needed()
-    
+    """Call CoinGecko, retrying once. Returns None if both attempts fail."""
     headers = {
         "accept": "application/json",
         "x-cg-demo-api-key": Config.API_KEY
     }
     
-    try:
-        response = requests.get(
-            f"{Config.COINGECKO_API_URL}{endpoint}",
-            headers=headers,
-            params=params,
-            timeout=10  # Add timeout
-        )
+    for attempt in range(2):
+        # Check API usage limits before making request
+        if not cache_manager.track_api_call():
+            logger.warning(f"⚠️ COINGECKO: Monthly call limit reached, skipping {endpoint}")
+            return None
         
-        response.raise_for_status()  # Raise exception for bad status codes
-        return response.json()
-            
-    except requests.RequestException as e:
-        return None
+        # Wait for rate limiter to allow the request
+        rate_limiter.wait_if_needed()
+        
+        try:
+            response = requests.get(
+                f"{Config.COINGECKO_API_URL}{endpoint}",
+                headers=headers,
+                params=params,
+                timeout=10  # Add timeout
+            )
+            response.raise_for_status()  # Raise exception for bad status codes
+            return response.json()
+        except requests.RequestException as e:
+            logger.warning(f"⚠️ COINGECKO: {endpoint} failed (attempt {attempt + 1}/2): {e}")
+            if attempt == 0:
+                time.sleep(5)
+    
+    return None
 
 def get_market_data():
     """Get market data from centralized cache"""
@@ -726,16 +727,10 @@ def index():
             logger.info("🚀 STARTING SCHEDULED DATA PULL")
             log_api_usage()
             
-            # Force centralized cache refresh by clearing and reloading all data
-            centralized_cache.clear_all()
-            
-            # Pre-load fresh data into centralized cache
-            try:
-                preload_cache()
-                logger.info("✅ SCHEDULED PULL: Successfully refreshed all data in centralized cache")
-                mark_pull_completed()
-            except Exception as e:
-                logger.error(f"❌ SCHEDULED PULL FAILED: {str(e)}")
+            preload_cache()
+            mark_pull_completed()
+        elif centralized_cache.retry_due():
+            centralized_cache.retry_failed()
         else:
             logger.info("💾 SERVING CACHED DATA: Using existing centralized cache")
         
@@ -745,36 +740,31 @@ def index():
         # Log detailed cache status
         log_cache_status()
         
-        # Get and validate all required data
+        # Any metric is None if it has never been fetched successfully
         market_data = get_market_data()
-        if not market_data:
-            raise APIError("Failed to fetch market data")
-        
         bitcoin_rsi = get_bitcoin_rsi()
         altcoin_dominance_ratio = get_altcoin_dominance()
-        
-        # Calculate indicators
-        bitcoin_dominance = market_data['market_cap_percentage']['btc']
-        total_market_cap = market_data['total_market_cap']['usd']
-        btc_market_cap = bitcoin_dominance * total_market_cap / 100
-        altcoin_market_cap = total_market_cap - btc_market_cap
         eth_btc_ratio = get_eth_btc_ratio()
         fear_greed = get_fear_greed_index()
-        
-        # Get additional indicators
         btc_monthly_roi = get_btc_monthly_roi()
         top10_alts_perf = get_top10_alts_performance()
         altcoin_volume_dominance = get_altcoin_volume_dominance()
         
-        # Enhanced alt season detection with safe handling of None values
-        is_alt_season = (
-            bitcoin_dominance < 45 and          # Traditional indicator
-            (eth_btc_ratio or 0) > 0.07 and    # Traditional indicator (safe None handling)
-            int(fear_greed.get('value', '0')) > 65 and  # Traditional indicator
-            (btc_monthly_roi or 0) < 0 and     # BTC showing weakness (safe None handling)
-            (top10_alts_perf or 0) > 10 and    # Top alts outperforming (safe None handling)
-            (altcoin_volume_dominance or 0) > 60        # High altcoin volume dominance (safe None handling)
-        )
+        bitcoin_dominance = altcoin_market_cap = None
+        if market_data:
+            bitcoin_dominance = market_data['market_cap_percentage']['btc']
+            altcoin_market_cap = market_data['total_market_cap']['usd'] * (100 - bitcoin_dominance) / 100
+        
+        # Alt season requires every condition; a missing metric never counts as met
+        conditions = {
+            'bitcoin_dominance': bitcoin_dominance is not None and bitcoin_dominance < 45,
+            'eth_btc_ratio': eth_btc_ratio is not None and eth_btc_ratio > 0.07,
+            'fear_greed': fear_greed is not None and fear_greed['value'] > 65,
+            'btc_monthly_roi': btc_monthly_roi is not None and btc_monthly_roi < 0,
+            'top10_alts_perf': top10_alts_perf is not None and top10_alts_perf > 10,
+            'volume_dominance': altcoin_volume_dominance is not None and altcoin_volume_dominance > 60
+        }
+        is_alt_season = all(conditions.values())
         
         # Add cache metadata
         cache_status = centralized_cache.get_cache_status()
@@ -797,16 +787,17 @@ def index():
         logger.info(f"✅ PAGE RENDERED: Successfully rendered page with alt season status: {is_alt_season}")
         
         return render_template('index.html',
-                             bitcoin_dominance=bitcoin_dominance or 0,
-                             altcoin_market_cap=altcoin_market_cap or 0,
-                             eth_btc_ratio=eth_btc_ratio or 0,
-                             fear_greed=fear_greed or {'value': '0', 'value_classification': 'Unknown'},
+                             bitcoin_dominance=bitcoin_dominance,
+                             altcoin_market_cap=altcoin_market_cap,
+                             eth_btc_ratio=eth_btc_ratio,
+                             fear_greed=fear_greed,
+                             conditions=conditions,
                              is_alt_season=is_alt_season,
-                             bitcoin_rsi=bitcoin_rsi or 0,
-                             altcoin_dominance_ratio=altcoin_dominance_ratio or 0,
-                             btc_monthly_roi=btc_monthly_roi or 0,
-                             top10_alts_perf=top10_alts_perf or 0,
-                             volume_dominance=altcoin_volume_dominance or 0,
+                             bitcoin_rsi=bitcoin_rsi,
+                             altcoin_dominance_ratio=altcoin_dominance_ratio,
+                             btc_monthly_roi=btc_monthly_roi,
+                             top10_alts_perf=top10_alts_perf,
+                             volume_dominance=altcoin_volume_dominance,
                              last_updated=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
                              cache_status=cache_status,
                              api_usage=api_usage,
@@ -818,6 +809,11 @@ def index():
 @app.template_filter('number_format')
 def number_format_filter(value):
     return "{:,.2f}".format(float(value))
+
+@app.template_filter('metric')
+def metric_filter(value, fmt):
+    """Format a metric, or N/A when it is unavailable"""
+    return 'N/A' if value is None else fmt.format(value)
 
 @app.route('/favicon.ico')
 def favicon():
@@ -897,6 +893,7 @@ def status():
                 'next_refresh': cache_status['next_scheduled_pull'],
                 'cache_hits': cache_status['cache_hits'],
                 'cached_keys': cache_status['cached_keys'],
+                'failed_metrics': cache_status['failed_metrics'],
                 'hours_since_refresh': cache_status['hours_since_refresh'],
                 'hours_until_refresh': cache_status['hours_until_next_pull']
             },
@@ -942,7 +939,6 @@ if __name__ == '__main__':
     # Pre-load cache on startup
     logger.info("🔄 PRE-LOADING CACHE: Fetching initial data...")
     preload_cache()
-    logger.info("✅ CACHE PRE-LOADED: Initial data fetched successfully")
     
     # Log initial status
     log_pull_schedule()
@@ -961,7 +957,6 @@ else:
     # Pre-load cache when app starts
     logger.info("🔄 PRE-LOADING CACHE: Fetching initial data...")
     preload_cache()
-    logger.info("✅ CACHE PRE-LOADED: Initial data fetched successfully")
     
     # Log initial status
     log_pull_schedule()
