@@ -65,10 +65,10 @@ A real-time dashboard that tracks and analyzes various cryptocurrency market ind
    - Data source: CoinGecko `/coins/markets` with pagination
 
 7. **Bitcoin RSI (14-day)** 
-   - Relative Strength Index using 14-period exponential moving average
-   - Uses hourly OHLC data for accuracy
+   - Standard 14-day Relative Strength Index with Wilder's smoothing
+   - Uses daily closes, with 120 days of history so the smoothing settles
    - Standard interpretation: < 30 oversold, > 70 overbought
-   - Data source: CoinGecko OHLC endpoint
+   - Data source: CoinGecko market chart endpoint
 
 8. **Altcoin Market Cap Dominance**
    - Ratio of total altcoin market cap to total crypto market cap
@@ -108,7 +108,8 @@ The dashboard considers it an alt season when **ALL** of the following condition
 - **Benefits**: More accurate altcoin metrics without stablecoin noise
 
 ### Data Quality & Validation
-- **Robust Error Handling**: Graceful fallbacks for all API failures
+- **Robust Error Handling**: A metric that fails to refresh keeps its last good value (or shows N/A), never counts as met without data, and is flagged on the page
+- **Retries**: Failed metrics alone are retried on later visits, up to 3 times, 10 minutes apart
 - **Data Validation**: Checks for data completeness and quality
 - **Safe Calculations**: Prevents division by zero and invalid operations
 - **Logging**: Comprehensive error tracking and monitoring
@@ -153,9 +154,9 @@ The dashboard considers it an alt season when **ALL** of the following condition
 
 6. **Bitcoin RSI**
    ```
-   GET /coins/bitcoin/ohlc
-   Params: vs_currency=usd&days=14
-   Note: Uses hourly data for 14-period RSI calculation
+   GET /coins/bitcoin/market_chart
+   Params: vs_currency=usd&days=120&interval=daily
+   Note: 14-day RSI with Wilder's smoothing
    ```
 
 7. **Stablecoin Identification**
@@ -205,6 +206,20 @@ The dashboard considers it an alt season when **ALL** of the following condition
 - **Error Resilience**: Graceful degradation when APIs are unavailable
 - **Startup Performance**: Pre-loaded cache ensures fast first-visitor experience
 - **Monthly API Usage**: Typically stays well under 8,000 calls/month
+
+## Deployment (Render)
+
+The site deploys to [Render](https://render.com) from `render.yaml`:
+
+1. In Render, choose **New → Blueprint** and select this repository.
+2. When prompted, set `COINGECKO_API_KEY` (required) and `GOOGLE_ANALYTICS_ID` (optional).
+3. Render installs `requirements.txt` and starts `gunicorn app:app` with a single worker,
+   because the cache and API-usage counter live in process memory.
+
+Notes:
+- On the free plan the service sleeps when idle. Each wake-up reloads every indicator from
+  CoinGecko, which uses API calls and makes the first visitor wait.
+- `wsgi.py` is only used by the old PythonAnywhere setup.
 
 ## Links
 

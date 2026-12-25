@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: alt-szn-flask-website
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One sync worker: the cache and API-usage counter live in process memory,
+    # so extra workers would each preload and spend their own API calls.
+    # The long timeout covers the startup preload and scheduled refreshes,
+    # which page through CoinGecko under the 30 calls/minute limit.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 300
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: COINGECKO_API_KEY
+        sync: false
+      - key: GOOGLE_ANALYTICS_ID
+        sync: false
