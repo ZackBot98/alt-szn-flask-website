@@ -1,0 +1,28 @@
+{
+    "name": "The Alt Signal: Is It Alt Season?",
+    "short_name": "Alt Signal",
+    "description": "Five market signals that show whether money is rotating from Bitcoin into altcoins, updated twice a day.",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#111827",
+    "theme_color": "#111827",
+    "lang": "en",
+    "dir": "ltr",
+    "categories": ["finance"],
+    "icons": [
+        {
+            "src": "/static/images/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/static/images/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

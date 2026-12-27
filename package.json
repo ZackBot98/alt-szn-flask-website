@@ -1,0 +1,11 @@
+{
+  "name": "altsignal-css",
+  "private": true,
+  "description": "Builds app/static/css/site.css from the templates. Run after changing Tailwind classes; the built file is committed, so Render needs no Node.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i app/assets/tailwind.css -o app/static/css/site.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.19"
+  }
+}

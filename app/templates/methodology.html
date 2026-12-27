@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+</head>
+{% macro num(value, fmt='%.1f', suffix='') -%}
+{%- if value is none -%}—{%- else -%}{{ fmt|format(value) }}{{ suffix }}{%- endif -%}
+{%- endmacro %}
+{% macro signed(value) -%}
+{%- if value is none -%}—{%- else -%}{{ '%+.1f'|format(value) }}%{%- endif -%}
+{%- endmacro %}
+{% set explain = {
+    "btc_dominance": {
+        "what": "Bitcoin's market cap as a share of the whole crypto market, with stablecoins and tokenized assets (such as tokenized gold, funds and loans) left out of the total. Those assets track the dollar or another asset, so they never rotate into altcoins, and counting them would pull Bitcoin's share down without anything changing hands.",
+        "why": "Money moving from Bitcoin into altcoins lowers Bitcoin's share of the market.",
+    },
+    "eth_btc": {
+        "what": "Ethereum's price in bitcoin, from CoinGecko.",
+        "why": "Ethereum is the largest altcoin and has tended to move first when money rotates out of Bitcoin, so a rising ETH/BTC is often the earliest sign of a rotation.",
+    },
+    "alt_breadth": {
+        "what": "The share of the " ~ breadth_coins ~ " largest altcoins (stablecoins and tokenized assets left out) that did better than Bitcoin over the last 30 days. Each coin is compared in bitcoin terms: (1 + the coin's 30-day change) ÷ (1 + Bitcoin's 30-day change) − 1, so a coin that fell less than Bitcoin counts as beating it.",
+        "why": "Breadth shows whether gains are spread across the market or carried by a few coins. It is not reported when fewer than " ~ min_breadth_coins ~ " of the coins have 30-day data.",
+    },
+    "alt_volume_share": {
+        "what": "Altcoins' share of 24-hour trading volume among the 250 largest coins: altcoin volume ÷ (altcoin volume + Bitcoin volume). Stablecoins and tokenized assets are left out.",
+        "why": "Volume shows where traders are active. Coins outside the top 250 are left out because thinly traded tokens often report unreliable or wash-traded volume.",
+    },
+    "fear_greed": {
+        "what": "alternative.me's Crypto Fear & Greed Index, from 0 (extreme fear) to 100 (extreme greed). It combines measures such as volatility, momentum, social media activity and Bitcoin dominance.",
+        "why": "Alt seasons happen in risk-on markets, when traders are willing to buy smaller, riskier coins.",
+    },
+} %}
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen text-gray-700 dark:text-gray-300">
+    <div class="container mx-auto px-4 py-2 max-w-3xl">
+        <nav class="mb-6" aria-label="Breadcrumb">
+            <a href="{{ url_for('index') }}"
+               class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors duration-200 inline-flex items-center gap-2 py-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                <span>Back to the dashboard</span>
+            </a>
+        </nav>
+
+        <main>
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-4">How The Alt Signal measures alt season</h1>
+        <p class="mb-4 leading-relaxed">
+            Alt season is a period when altcoins, as a group, do better than Bitcoin. It usually starts when money that
+            went into Bitcoin rotates into Ethereum and then into smaller coins. There is no official definition, so
+            The Alt Signal checks five market signals against fixed targets and calls alt season only when all five are met.
+        </p>
+
+        <div class="rounded-md p-3 mb-8 text-sm {{ 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200' if is_alt_season else 'bg-white dark:bg-gray-800 shadow-sm' }}">
+            {% if refreshed %}
+            <strong>Right now:</strong> {{ "Alt season" if is_alt_season else "Not alt season" }},
+            {{ met_count }} of {{ rows|length }} signals met (data from {{ refreshed }}).
+            {% else %}
+            <strong>Right now:</strong> market data is still loading.
+            {% endif %}
+            <a href="{{ url_for('index') }}" class="underline hover:text-blue-600 dark:hover:text-blue-400">See the dashboard</a>
+        </div>
+
+        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-4">The five signals</h2>
+        <div class="space-y-4 mb-10">
+            {% for row in rows %}
+            <section id="{{ row.key|replace('_', '-') }}" class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ loop.index }}. {{ row.label }}</h3>
+                    <p class="text-sm">
+                        Target <strong class="text-gray-900 dark:text-gray-100">{{ row.target }}</strong>
+                        · now <strong class="text-gray-900 dark:text-gray-100">{{ row.display }}</strong>
+                        {% if row.met is none %}
+                        <span class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">no data</span>
+                        {% elif row.met %}
+                        <span class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-200">met</span>
+                        {% else %}
+                        <span class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-200">not met</span>
+                        {% endif %}
+                    </p>
+                </div>
+                <p class="text-sm leading-relaxed mb-2">{{ explain[row.key].what }}</p>
+                <p class="text-sm leading-relaxed text-gray-600 dark:text-gray-400">{{ explain[row.key].why }}</p>
+            </section>
+            {% endfor %}
+        </div>
+
+        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Context (not scored)</h2>
+        <p class="text-sm mb-4">The dashboard also shows these figures. They help read the signals but don't count toward the verdict.</p>
+        <dl class="bg-white dark:bg-gray-800 rounded-lg shadow-sm divide-y divide-gray-100 dark:divide-gray-700 mb-10 text-sm">
+            <div class="p-4">
+                <dt class="font-semibold text-gray-900 dark:text-gray-100">Bitcoin's 30-day change (USD): {{ signed(v.btc_roi_30d) }}</dt>
+                <dd class="mt-1">A falling Bitcoin can make altcoins look strong against it, so this is shown next to the breadth signal. It isn't a signal itself because it can't tell a rotation into altcoins from a crash.</dd>
+            </div>
+            <div class="p-4">
+                <dt class="font-semibold text-gray-900 dark:text-gray-100">Bitcoin RSI (14-day): {{ num(v.btc_rsi) }}</dt>
+                <dd class="mt-1">The Relative Strength Index on daily closes with Wilder's smoothing, computed from a year of daily prices. Readings below 30 are usually called oversold and above 70 overbought.</dd>
+            </div>
+            <div class="p-4">
+                <dt class="font-semibold text-gray-900 dark:text-gray-100">Median of the top 10 altcoins against BTC (30 days): {{ signed(v.top10_median_vs_btc) }}</dt>
+                <dd class="mt-1">How the ten largest altcoins did against Bitcoin. A median is used so one outlier can't move it.</dd>
+            </div>
+            <div class="p-4">
+                <dt class="font-semibold text-gray-900 dark:text-gray-100">Altcoin market cap and dominance:
+                    {% if v.altcoin_market_cap is none %}—{% else %}${{ '%.1f'|format(v.altcoin_market_cap / 1e9) }}B{% endif %},
+                    {{ num(v.altcoin_dominance, suffix='%') }}</dt>
+                <dd class="mt-1">The crypto market minus Bitcoin, stablecoins and tokenized assets.</dd>
+            </div>
+            <div class="p-4">
+                <dt class="font-semibold text-gray-900 dark:text-gray-100">Standard Bitcoin dominance: {{ num(v.btc_dominance_standard, suffix='%') }}</dt>
+                <dd class="mt-1">The figure most charts show, with stablecoins counted in the total. The TradingView charts on the dashboard use this definition.</dd>
+            </div>
+            <div class="p-4">
+                <dt class="font-semibold text-gray-900 dark:text-gray-100">Stablecoins and tokenized assets: {{ num(v.pegged_share, suffix='%') }} of the market</dt>
+                <dd class="mt-1">The share left out of Bitcoin dominance and the altcoin figures.</dd>
+            </div>
+        </dl>
+
+        <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">Data and updates</h2>
+        <p class="text-sm leading-relaxed mb-10">
+            Prices, market caps and volumes come from <a href="https://www.coingecko.com/" class="underline" rel="noopener">CoinGecko</a>,
+            and the Fear &amp; Greed Index from <a href="https://alternative.me/crypto/fear-and-greed-index/" class="underline" rel="noopener">alternative.me</a>.
+            The data is pulled {{ update_frequency }}, at {{ pull_times_formatted }}. If a source can't be refreshed, its last good value
+            is kept and marked stale. A value that hasn't loaded shows as —, and its signal counts as not met.
+        </p>
+
+        <h2 id="changes" class="text-xl font-bold text-gray-900 dark:text-gray-100 mb-2">What changed in December 2026</h2>
+        <ul class="text-sm leading-relaxed list-disc pl-5 space-y-2 mb-10">
+            <li><strong>Altcoins against Bitcoin are now measured in bitcoin.</strong> CoinGecko's 30-day change field is in US dollars even when BTC is requested, so the old "top 10 alts vs BTC" figure measured dollar performance. It is replaced by breadth across the top {{ breadth_coins }} altcoins.</li>
+            <li><strong>Bitcoin RSI uses daily closes and Wilder's smoothing.</strong> It was computed on 4-hour candles, which made it roughly a 2-day RSI.</li>
+            <li><strong>Stablecoins and tokenized assets are no longer counted as altcoins</strong> in Bitcoin dominance and the altcoin market cap.</li>
+            <li><strong>Bitcoin's 30-day change moved from a signal to context,</strong> because it can't tell a rotation into altcoins from a crash.</li>
+            <li><strong>Altcoin volume share covers the top 250 coins</strong> instead of every listed coin, which leaves out unreliable long-tail volume.</li>
+            <li><strong>Missing data shows as — and counts as not met,</strong> instead of showing 0.</li>
+        </ul>
+
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-8">
+            These signals describe the market as it is. They don't predict prices and aren't financial advice.
+            The code is <a href="https://github.com/ZackBot98/alt-szn-flask-website" class="underline" rel="noopener">open source</a>.
+        </p>
+        </main>
+
+        {% include "_footer.html" %}
+    </div>
+</body>
+</html>

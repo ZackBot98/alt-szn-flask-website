@@ -1,17 +1,26 @@
 services:
   - type: web
-    name: alt-szn-flask-website
+    name: altsignal-web
     runtime: python
-    plan: free
+    # Starter (always on), not free: a free instance sleeps after 15 idle
+    # minutes, so the 14:00/22:00 UTC pulls would not run and every wake-up
+    # would start with a fresh data pull.
+    plan: starter
     buildCommand: pip install -r requirements.txt
-    # One sync worker: the cache and API-usage counter live in process memory,
-    # so extra workers would each preload and spend their own API calls.
-    # The long timeout covers the startup preload and scheduled refreshes,
-    # which page through CoinGecko under the 30 calls/minute limit.
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 300
+    # One worker with threads; see gunicorn.conf.py for why.
+    startCommand: gunicorn -c gunicorn.conf.py wsgi:app
+    # Liveness only (always 200 while serving); data state is in the body.
+    healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
-        value: 3.12.8
+        value: 3.12.13
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      # Public address: canonical links, sitemap and link previews use it.
+      - key: SITE_URL
+        value: https://www.thealtsignal.com
+      # Secrets: `sync: false` makes Render ask for each value when the
+      # Blueprint is created.
       - key: COINGECKO_API_KEY
         sync: false
       - key: GOOGLE_ANALYTICS_ID

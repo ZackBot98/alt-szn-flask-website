@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_head.html" %}
+</head>
+<body class="bg-gray-900 min-h-screen text-gray-300">
+    <div class="container mx-auto px-4 py-2 max-w-4xl min-h-screen flex flex-col">
+        <!-- Navigation -->
+        <nav class="mb-6">
+            <a href="{{ url_for('index') }}" 
+               class="text-gray-400 hover:text-gray-300 transition-colors duration-200 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                </svg>
+                <span>Back to the dashboard</span>
+            </a>
+        </nav>
+
+        <h1 class="text-3xl font-bold text-center text-white mb-2">
+            Changelog
+        </h1>
+        <p class="text-sm text-center text-gray-400 mb-8">
+            Updates to The Alt Signal's indicators and site. The December 2026 methodology changes are explained on
+            <a href="{{ url_for('methodology') }}#changes" class="underline hover:text-gray-200">How it works</a>.
+        </p>
+
+        <!-- Development Progress Section -->
+        <div class="flex flex-col justify-between h-full">
+            <div>
+                <iframe src="https://v2-embednotion.com/151d661b1f558041abfcdacd2598d523" 
+                        class="w-full h-[calc(100vh-200px)] bg-transparent"
+                        style="border: none;">
+                </iframe>
+            </div>
+
+            <div class="mt-auto">  <!-- This pushes the content to the bottom -->
+                <!-- Embed Notion Attribution -->
+                <div class="text-center text-xs text-gray-500 mb-2 pt-4">
+                    Made with ⚡️ Embed Notion
+                </div>
+
+                {% include "_footer.html" %}
+            </div>
+        </div>
+    </div>
+</body>
+</html> 

@@ -1,229 +1,159 @@
 # Alt Season Indicators Dashboard
 
-A real-time dashboard that tracks and analyzes various cryptocurrency market indicators to determine if we're in an "alt season" - a period when altcoins significantly outperform Bitcoin.
+A dashboard, updated twice a day, that checks five market signals to show whether we're in an "alt season": a period when altcoins as a group outperform Bitcoin.
 
 ## Features
 
-- Real-time market data from CoinGecko API
-- Multiple indicator tracking:
-  - Bitcoin Dominance
-  - ETH/BTC Ratio
-  - Fear & Greed Index
-  - Bitcoin RSI (14-day)
-  - Top 10 Altcoin Performance (30-day)
-  - Altcoin Volume Dominance (24h)
-  - Altcoin Market Cap Dominance
-  - BTC Monthly ROI (30-day)
-- Advanced caching system with 60-minute refresh cycles
-- Intelligent rate limiting (30 calls/minute)
-- Stablecoin exclusion for accurate altcoin metrics
-- Server-side caching to respect API limits
-- Dark/Light mode support
-- Mobile responsive design
+- Five alt season conditions, each with its value, target and whether it is met
+- Context indicators: Bitcoin 30-day change, Bitcoin RSI (14-day), altcoin market cap and dominance
+- Data from CoinGecko and alternative.me, refreshed twice a day (14:00 and 22:00 UTC) in the background
+- A methodology page (`/methodology`) explaining each signal, its target and its data source
+- Link previews that show the current verdict (`/og-image.png`, regenerated after each refresh)
+- TradingView charts, dark/light mode, mobile layout
 
 ## Indicator Logic
 
-### Primary Indicators
+All values are derived in `app/indicators.py`, and every condition and threshold is defined once there (`CONDITIONS`).
 
-1. **Bitcoin Dominance** (< 45%)
-   - Measures Bitcoin's market cap as a percentage of total crypto market cap
-   - Lower dominance suggests money flowing into altcoins
-   - Historical alt seasons typically occur below 45%
-   - Data source: CoinGecko `/global` endpoint
+**What counts as an altcoin.** CoinGecko's total crypto market cap includes stablecoins and tokenized real-world assets: gold tokens, tokenized treasuries and money-market funds, even a tokenized home-equity loan fund that ranks in the top 10. Together they are 15-20% of the total. They are not altcoins, so every altcoin and dominance figure here excludes them (CoinGecko categories `stablecoins` and `tokenized-products`). The "crypto market" is the total minus those assets.
 
-2. **ETH/BTC Ratio** (> 0.07)
-   - Measures Ethereum's strength against Bitcoin
-   - Higher ratio indicates altcoin market strength
-   - ETH often leads altcoin movements
-   - Data source: CoinGecko `/simple/price` endpoint
+### Alt season conditions
 
-3. **Fear & Greed Index** (> 65)
-   - Market sentiment indicator from 0-100
-   - Above 65 indicates "Greed" or "Extreme Greed"
-   - Alt seasons typically occur during high greed periods
-   - Data source: `api.alternative.me/fng/`
+The headline says "Alt Season Likely" only when all five are met.
 
-### Supporting Indicators
+| Condition | Target | How it is measured |
+| --- | --- | --- |
+| Bitcoin dominance | < 45% | BTC market cap / crypto market (excl. stablecoins and tokenized assets). Past alt seasons peaked with BTC dominance around 33-42% at a time when stablecoins were 1-6% of the market; including today's ~16% stablecoin share would make dominance look ~10 points lower than it is. The standard figure (incl. stablecoins) is shown alongside. |
+| ETH/BTC | > 0.07 | CoinGecko ETH price in BTC. |
+| Top 50 alts beating BTC (30d) | >= 75% | Share of the 50 largest altcoins (excl. stablecoins and tokenized assets) whose 30-day return beat Bitcoin's, as `(1 + alt) / (1 + btc) - 1 > 0`. This is the breadth measure behind the common "altcoin season index" (75%), on a 30-day window because CoinGecko does not offer 90-day changes. |
+| Altcoin share of volume (24h) | > 60% | Altcoin volume / (Bitcoin + altcoin volume) over the top 250 coins by market cap, excluding stablecoins and tokenized assets. |
+| Fear & Greed | > 65 | alternative.me Fear & Greed Index. |
 
-4. **BTC Monthly ROI** (< 0%)
-   - Bitcoin's 30-day return on investment
-   - Negative ROI suggests capital moving from BTC to alts
-   - Helps confirm market rotation
-   - Data source: CoinGecko market chart endpoint
+### Context (not conditions)
 
-5. **Top 10 Alts Performance** (> 10%)
-   - Average 30-day performance of top 10 altcoins vs BTC
-   - **Excludes stablecoins** (USDT, USDC, BUSD, etc.) for accurate altcoin performance
-   - Strong outperformance indicates alt season momentum
-   - Data source: CoinGecko `/coins/markets` with stablecoin filtering
+- **Bitcoin 30-day change** (USD). A falling Bitcoin is consistent with rotation into alts but also with a market-wide sell-off, so it is shown, not scored.
+- **Bitcoin RSI (14-day)**: the standard RSI with Wilder's smoothing on daily closes over one year of data (matches TradingView).
+- **Median top-10 alt vs BTC (30d)**, **altcoin market cap** and **altcoin dominance**, all excluding stablecoins and tokenized assets.
 
-6. **Altcoin Volume Dominance (24h)** (> 60%)
-   - Percentage of total market volume in altcoins over the past 24 hours
-   - **Excludes stablecoins** for accurate volume analysis
-   - High volume suggests active alt trading and market participation
-   - 24h timeframe captures real-time market sentiment
-   - Data source: CoinGecko `/coins/markets` with pagination
+### Changes in this methodology (December 2026)
 
-7. **Bitcoin RSI (14-day)** 
-   - Standard 14-day Relative Strength Index with Wilder's smoothing
-   - Uses daily closes, with 120 days of history so the smoothing settles
-   - Standard interpretation: < 30 oversold, > 70 overbought
-   - Data source: CoinGecko market chart endpoint
+| Before | Problem | Now |
+| --- | --- | --- |
+| "Top 10 alts vs BTC": average 30-day change from CoinGecko with `vs_currency=btc` | CoinGecko returns the **USD** change in that field even for `vs_currency=btc` (Bitcoin shows -28% "vs BTC"), so the indicator measured USD performance. On 17 Dec 2026 it read -14.5% while the top alts had actually gained ~+13% against BTC. An average is also skewed by a single outlier, and the set included a tokenized loan fund. | Breadth of the top 50 alts vs BTC, computed explicitly, plus the median of the top 10 as context. |
+| Bitcoin RSI "(14-day)" | Computed on 4-hour candles (CoinGecko's OHLC granularity for 14 days) with a non-standard EMA, so it was a ~2-day RSI: it read 57 "Neutral" when the daily RSI was 34. | Daily closes, Wilder's smoothing. |
+| Bitcoin dominance, altcoin market cap and dominance included stablecoins | Stablecoins (~16% of the market) counted as altcoins: altcoin market cap was overstated by ~$300B and BTC dominance understated by ~10 points versus its historical thresholds. | Stablecoins and tokenized assets excluded; the standard BTC dominance is shown alongside. |
+| Condition "BTC monthly ROI < 0%" | Does not separate rotation from a crash, and the Fear & Greed Index is largely driven by Bitcoin's own momentum, so "BTC down" and "greed > 65" rarely hold together, making the all-conditions headline almost unreachable. | Shown as context only. |
+| Altcoin volume summed over every listed coin (~17,000, 68 API calls) | The long tail of thinly and wash-traded tokens added ~5 points to the share. | Top 250 coins: one API call. |
+| Missing data shown as 0 | A failed fetch displayed e.g. "0.00%" and could count toward or against a condition. | Shown as "—", condition counted as not met, and values that could not be refreshed are marked "stale". |
 
-8. **Altcoin Market Cap Dominance**
-   - Ratio of total altcoin market cap to total crypto market cap
-   - Excludes Bitcoin from calculation
-   - Shows altcoin market share trends
-   - Data source: Derived from Bitcoin dominance data
+## How data is refreshed
 
-### Alt Season Detection
-
-The dashboard considers it an alt season when **ALL** of the following conditions are met:
-
-- Bitcoin Dominance is below 45%
-- ETH/BTC Ratio is above 0.07
-- Fear & Greed Index is above 65
-- BTC Monthly ROI is below 0%
-- Top 10 Alts Performance is above 10%
-- Altcoin Volume Dominance is above 60%
-
-## Technical Improvements
-
-### Advanced Caching System
-- **Cache Duration**: 60 minutes (increased from 35)
-- **Cache Cleanup**: 120 minutes (increased from 60)
-- **Stablecoin Cache**: 24-hour cache for stablecoin IDs (they don't change often)
-- **Pre-loading**: Cache populated on application startup for better first-visitor experience
-
-### Rate Limiting & API Management
-- **Rate Limit**: 30 calls per minute (CoinGecko Demo plan limit)
-- **Intelligent Delays**: 500ms between pagination requests, 1s between major operations
-- **Monthly Budget**: 10,000 API calls/month with 80% safety margin
-- **API Usage Tracking**: Real-time monitoring of monthly API consumption
-
-### Stablecoin Exclusion
-- **Comprehensive Filtering**: Uses CoinGecko's category filter to identify all stablecoins
-- **Efficient Implementation**: Single stablecoin fetch cached for 24 hours
-- **Applied To**: Top 10 Alts Performance and Volume Dominance calculations
-- **Benefits**: More accurate altcoin metrics without stablecoin noise
-
-### Data Quality & Validation
-- **Robust Error Handling**: A metric that fails to refresh keeps its last good value (or shows N/A), never counts as met without data, and is flagged on the page
-- **Retries**: Failed metrics alone are retried on later visits, up to 3 times, 10 minutes apart
-- **Data Validation**: Checks for data completeness and quality
-- **Safe Calculations**: Prevents division by zero and invalid operations
-- **Logging**: Comprehensive error tracking and monitoring
-
-## Data Sources & APIs
-
-### CoinGecko API Endpoints
-
-1. **Bitcoin Dominance**
-   ```
-   GET /global
-   Response: market_cap_percentage.btc
-   ```
-
-2. **ETH/BTC Ratio**
-   ```
-   GET /simple/price
-   Params: ids=ethereum,bitcoin&vs_currencies=usd
-   Calculation: eth_price / btc_price
-   ```
-
-3. **BTC Monthly ROI**
-   ```
-   GET /coins/bitcoin/market_chart
-   Params: vs_currency=usd&days=30&interval=daily
-   Calculation: ((end_price - start_price) / start_price) * 100
-   ```
-
-4. **Top 10 Alts Performance**
-   ```
-   GET /coins/markets
-   Params: vs_currency=btc&order=market_cap_desc&per_page=20&sparkline=false&price_change_percentage=30d
-   Note: Excludes Bitcoin and stablecoins, takes top 10 after filtering
-   ```
-
-5. **Altcoin Volume Dominance (24h)**
-   ```
-   GET /coins/markets (with pagination)
-   Params: vs_currency=usd&per_page=250&price_change_percentage=24h&order=market_cap_desc
-   Note: Excludes stablecoins, calculates (altcoin_volume / (btc_volume + altcoin_volume)) * 100
-   ```
-
-6. **Bitcoin RSI**
-   ```
-   GET /coins/bitcoin/market_chart
-   Params: vs_currency=usd&days=120&interval=daily
-   Note: 14-day RSI with Wilder's smoothing
-   ```
-
-7. **Stablecoin Identification**
-   ```
-   GET /coins/markets
-   Params: category=stablecoins&vs_currency=usd&per_page=250&order=market_cap_desc
-   Note: Cached for 24 hours, used across multiple indicators
-   ```
+- A background thread in the web process pulls every source at **14:00 and 22:00 UTC** (`PULL_TIMES_UTC`), and once at startup if the last scheduled pull was missed. Page requests never call CoinGecko.
+- A refresh costs **7 CoinGecko calls** and takes a few seconds: `global`, `simple/price` (ETH/BTC), `coins/bitcoin/market_chart` (365 daily closes), `coins/markets` (top 250), and the `stablecoins` (2 pages) and `tokenized-products` categories. Two pulls a day is ~420 calls a month, so hourly pulls (~5,000) would also fit the Demo plan's 10,000.
+- A refresh builds a new snapshot and swaps it in, so visitors never see a cleared or half-updated cache. A source that fails keeps its previous value and is marked stale once it is older than the longest gap between pulls plus an hour. A refresh that gets nothing is retried every 15 minutes.
+- The last snapshot is written to `CACHE_SNAPSHOT_PATH`, so a restarted worker serves it immediately. Until the first refresh after a deploy finishes, `/` returns a "loading" page with HTTP 503.
 
 ### External APIs
 
-1. **Fear & Greed Index**
-   ```
-   GET https://api.alternative.me/fng/
-   Response: Current market sentiment (0-100)
-   ```
+- CoinGecko Demo API: 30 calls/minute, 10,000 calls/month (budget enforced at 80%, with back-off on HTTP 429).
+- Fear & Greed Index: `https://api.alternative.me/fng/`.
+- TradingView chart widgets: `CRYPTOCAP:BTC.D`, `CRYPTOCAP:TOTAL2`, `BINANCE:ETHBTC`, `CRYPTOCAP:TOTAL2/CRYPTOCAP:TOTAL`. These are TradingView's own indices and include stablecoins.
 
-2. **TradingView Charts**
-   ```
-   Symbols Used:
-   - CRYPTOCAP:BTC.D (Bitcoin Dominance)
-   - CRYPTOCAP:TOTAL2 (Altcoin Market Cap)
-   - BINANCE:ETHBTC (ETH/BTC Ratio)
-   - TOTAL2/TOTAL (Altcoin Dominance)
-   ```
+## Project layout
 
-### Rate Limits & Caching
+```
+app/
+  __init__.py     # create_app(): config, CoinGecko client, cache, scheduler, routes
+  config.py       # settings from environment variables
+  coingecko.py    # HTTP client: rate limiter, monthly budget, 429 back-off
+  sources.py      # raw data from CoinGecko and alternative.me
+  indicators.py   # indicator definitions, alt season conditions
+  cache.py        # snapshot cache with on-disk copy
+  scheduler.py    # background refresher (pull schedule)
+  routes.py       # pages, /healthz, /status, robots/sitemap/manifest, share image
+  seo.py          # page titles, descriptions, JSON-LD, sitemap, robots.txt
+  og_image.py     # 1200x630 link-preview image (Pillow)
+  assets/         # tailwind.css (stylesheet source), fonts for the share image (Inter, OFL)
+  templates/      # _head.html and _footer.html are shared by every page
+  static/         # css/site.css is built from assets/tailwind.css (see below)
+wsgi.py           # WSGI entry point (wsgi:app)
+gunicorn.conf.py  # 1 worker x 8 threads (see file for why)
+render.yaml       # Render Blueprint
+tests/
+```
 
-- **CoinGecko Demo API**: 30 calls/minute, 10,000 calls/month
-- **Cache Strategy**: 60-minute refresh cycles with intelligent pre-loading
-- **Rate Limiting**: Built-in delays and request tracking
-- **API Budget**: 80% of monthly limit used for safety margin
+## Running locally
 
-## Requirements
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env            # add your CoinGecko Demo API key
+python wsgi.py                  # http://localhost:8000
+# or, as on Render:
+gunicorn -c gunicorn.conf.py wsgi:app
+python -m pytest tests -q
+```
 
-- Python 3.10+
-- Flask
-- Requests
-- python-dotenv
-- TradingView Charts (via CDN)
-- Tailwind CSS (via CDN)
+### Styles
 
-## Performance & Reliability
+Pages use Tailwind CSS v3, compiled to `app/static/css/site.css` and committed, so Render needs no Node build. After adding or changing Tailwind classes in a template, rebuild it (CI fails if it is out of date):
 
-- **Cache Hit Rate**: Optimized for high cache hit rates
-- **API Efficiency**: Minimal redundant API calls through intelligent caching
-- **Error Resilience**: Graceful degradation when APIs are unavailable
-- **Startup Performance**: Pre-loaded cache ensures fast first-visitor experience
-- **Monthly API Usage**: Typically stays well under 8,000 calls/month
+```bash
+npm ci
+npm run build:css
+```
 
-## Deployment (Render)
+## Deploying on Render
 
-The site deploys to [Render](https://render.com) from `render.yaml`:
+`render.yaml` defines one web service (`altsignal-web`, Python 3.12, Starter plan):
 
-1. In Render, choose **New → Blueprint** and select this repository.
-2. When prompted, set `COINGECKO_API_KEY` (required) and `GOOGLE_ANALYTICS_ID` (optional).
-3. Render installs `requirements.txt` and starts `gunicorn app:app` with a single worker,
-   because the cache and API-usage counter live in process memory.
+- **Build**: `pip install -r requirements.txt`
+- **Start**: `gunicorn -c gunicorn.conf.py wsgi:app`. Deliberately **one worker** with threads: the cache and its refresher live in the worker, and a second worker would double CoinGecko usage.
+- **Health check**: `/healthz` always returns 200 while the app is serving and reports the data state (`ok`, `stale`, `warming_up`) in its body, so a CoinGecko outage does not block a deploy.
+- **Plan**: Starter, not Free. A free instance sleeps after 15 idle minutes, so scheduled pulls would not run and each wake-up would cost a full refresh.
 
-Notes:
-- On the free plan the service sleeps when idle. Each wake-up reloads every indicator from
-  CoinGecko, which uses API calls and makes the first visitor wait.
-- `wsgi.py` is only used by the old PythonAnywhere setup.
+### Setup checklist
+
+1. In Render: **New > Blueprint**, pick this repository; it reads `render.yaml`.
+2. When prompted, set `COINGECKO_API_KEY` (and `GOOGLE_ANALYTICS_ID` if used).
+3. Deploy, then check `https://<service>.onrender.com/healthz` until `"data": "ok"` (the first refresh takes a few seconds) and open `/`.
+4. **Custom domain**: in the service's Settings > Custom Domains add `thealtsignal.com` and `www.thealtsignal.com`, then create the DNS records Render shows at your DNS provider. Render issues the TLS certificates. `SITE_URL` (default `https://www.thealtsignal.com`) must be the address the site is served at, since canonical links, the sitemap and link previews use it.
+5. Once the domain serves from Render, disable the PythonAnywhere web app.
+6. **Search engines**: in Google Search Console (and Bing Webmaster Tools) verify the domain and submit `https://www.thealtsignal.com/sitemap.xml`.
+
+### Environment variables
+
+| Name | Default | Purpose |
+| --- | --- | --- |
+| `COINGECKO_API_KEY` | none | CoinGecko Demo API key (secret) |
+| `GOOGLE_ANALYTICS_ID` | none | GA measurement ID; analytics tag omitted if unset |
+| `SITE_URL` | `https://www.thealtsignal.com` | Public address used for canonical links, the sitemap and link previews |
+| `PULL_TIMES_UTC` | `14,22` | Scheduled pull hours (UTC) |
+| `TRUSTED_PROXY_COUNT` | `0` (`1` on Render) | Proxies whose `X-Forwarded-*` headers are trusted |
+| `CACHE_SNAPSHOT_PATH` | `/tmp/altsignal-cache.json` | On-disk copy of the last data |
+| `ENABLE_SCHEDULER` | `true` | Turn off the background refresher (tests) |
+| `GUNICORN_THREADS` | `8` | Threads in the single worker |
+
+### Monitoring
+
+- `/healthz`: liveness plus data state, last refresh time and deployed commit.
+- `/status`: health checks, pull schedule, cache details and API usage (counts reset when the app restarts).
+
+Both send `X-Robots-Tag: noindex` so they stay out of search results.
+
+## Search and sharing
+
+- **Titles and descriptions**: the dashboard's description states the current verdict and key values ("Not alt season: 1 of 5 signals met on 17 Dec 2026. BTC dominance 66.1% ..."), kept under 160 characters. Wording lives in `app/seo.py`.
+- **Link previews**: Open Graph and Twitter card tags on every page. `og:image` points to `/og-image.png?v=<last refresh>`, so X, Telegram and others fetch a fresh image after each update instead of a cached one.
+- **Structured data**: JSON-LD `WebSite` and `Organization` (site name and logo in search results) plus a `WebPage` with `dateModified` set to the last refresh. No ratings or reviews: Google treats invented ones as spam.
+- **Crawling**: `/robots.txt` and `/sitemap.xml` are generated from `SITE_URL`; the sitemap lists the three pages, with the dashboard's `lastmod` set to the last refresh. Unknown URLs return a real 404 marked `noindex`. While data is loading the dashboard returns 503 with `Retry-After`, which crawlers retry rather than index.
+- **Speed**: one 19 KB stylesheet instead of the Tailwind development CDN script, and a small favicon (`favicon.ico`, PNG icons generated from `static/images/icon.svg`) instead of the 2.4 MB SVG.
+- **Changelog**: its entries are in an embedded Notion page, which search engines do not index as part of `/changelog`. Writing the entries into the template would let them count.
 
 ## Links
 
 - [Buy Me a Coffee](https://buymeacoffee.com/thealtsignal)
-- [Alt Season Indicators](https://thealtsignal.com/alt-season-indicators)
-- [Changelog](https://thealtsignal.com/changelog)
+- [The Alt Signal](https://www.thealtsignal.com/)
+- [How it works](https://www.thealtsignal.com/methodology)
+- [Changelog](https://www.thealtsignal.com/changelog)
 - [Alt Season Telegram Channel](https://t.me/thealtsignal)
