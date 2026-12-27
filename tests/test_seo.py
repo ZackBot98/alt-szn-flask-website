@@ -153,7 +153,7 @@ def test_methodology_page(make_app):
     # Targets come from the condition definitions, current values from the data.
     for text in ("&lt; 45%", "&gt; 0.07", "&gt;= 75%", "&gt; 60%", "&gt; 65", "62.5%", 'id="changes"'):
         assert text in body, text
-    assert "Not alt season" in body and "1 of 5 signals met" in body
+    assert "not alt season" in body and "1 of 5 signals met" in body
 
 
 def test_methodology_renders_before_data(make_app):

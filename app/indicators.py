@@ -66,7 +66,7 @@ def derive(data: dict) -> dict:
     out: dict = {key: None for key in (
         "btc_dominance", "btc_dominance_standard", "altcoin_market_cap", "altcoin_dominance",
         "pegged_share", "eth_btc", "alt_breadth", "alt_breadth_count", "top10_median_vs_btc",
-        "alt_volume_share", "btc_rsi", "btc_roi_30d", "fear_greed", "fear_greed_label",
+        "alt_performance", "alt_volume_share", "btc_rsi", "btc_roi_30d", "fear_greed", "fear_greed_label",
     )}
     glob, pegged, coins = data.get("global"), data.get("pegged"), data.get("top_coins")
     pegged_ids = set(pegged["ids"]) if pegged else None
@@ -88,11 +88,15 @@ def derive(data: dict) -> dict:
         btc = next((c for c in coins if c["id"] == "bitcoin"), None)
         alts = [c for c in coins if c["id"] != "bitcoin" and c["id"] not in pegged_ids]
         if btc and btc.get("change_30d") is not None:
-            top = [c for c in alts[:BREADTH_COINS] if c.get("change_30d") is not None]
-            vs_btc = [relative_change(c["change_30d"], btc["change_30d"]) for c in top]
-            if len(vs_btc) >= MIN_BREADTH_COINS:
-                out["alt_breadth"] = sum(1 for v in vs_btc if v > 0) / len(vs_btc) * 100
-                out["alt_breadth_count"] = len(vs_btc)
+            top = [
+                {"symbol": c["symbol"], "name": c["name"], "change_30d": c["change_30d"],
+                 "vs_btc": relative_change(c["change_30d"], btc["change_30d"])}
+                for c in alts[:BREADTH_COINS] if c.get("change_30d") is not None
+            ]
+            if len(top) >= MIN_BREADTH_COINS:
+                out["alt_breadth"] = sum(1 for c in top if c["vs_btc"] > 0) / len(top) * 100
+                out["alt_breadth_count"] = len(top)
+                out["alt_performance"] = top
             top10 = [relative_change(c["change_30d"], btc["change_30d"])
                      for c in alts[:10] if c.get("change_30d") is not None]
             if top10:
@@ -160,6 +164,7 @@ def evaluate(values: dict, stale_sources: set[str] = frozenset()) -> list[dict]:
             "key": cond.key,
             "label": cond.label,
             "target": cond.target,
+            "threshold": cond.threshold,
             "value": value,
             "display": cond.fmt(value) if value is not None else "—",
             "met": cond.met(value),

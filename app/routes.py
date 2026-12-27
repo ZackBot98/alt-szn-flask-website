@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 
 from flask import Flask, current_app, jsonify, render_template, send_from_directory, url_for
 
-from . import og_image, seo
+from . import display, og_image, seo
 from .indicators import BREADTH_COINS, MIN_BREADTH_COINS, derive, evaluate, is_alt_season
 from .scheduler import next_pull_time
 
@@ -52,12 +52,18 @@ def _market_view(service, now: datetime) -> dict:
     values = derive(snap.data) if snap.ready else derive({})
     stale = snap.stale_sources(now, current_app.config["STALE_AFTER_HOURS"]) if snap.ready else set()
     rows = evaluate(values, stale)
+    for row in rows:
+        row["bar"] = display.signal_bar(row, row["threshold"])
+        row["needs"] = display.needs(row["target"])
+    met_count = sum(1 for row in rows if row["met"])
     return {
         "snap": snap,
         "values": values,
         "stale": stale,
         "rows": rows,
-        "met_count": sum(1 for row in rows if row["met"]),
+        "met_count": met_count,
+        "tally": display.tally(met_count, len(rows)),
+        "skyline": display.skyline(values["alt_performance"]),
         "is_alt_season": is_alt_season(rows),
     }
 
@@ -100,12 +106,15 @@ def register_routes(app: Flask) -> None:
         snap = _service().cache.snapshot()
         stamp = int(snap.refreshed_at.timestamp()) if snap.refreshed_at else None
         site_url = current_app.config["SITE_URL"]
+        met = _market_view(_service(), datetime.now(timezone.utc))["met_count"]
         return {
             "site_url": site_url,
             "og_image_url": site_url + (url_for("og_image", v=stamp) if stamp else url_for("og_image")),
             "google_analytics_id": current_app.config["GOOGLE_ANALYTICS_ID"],
             "update_frequency": seo.update_frequency(current_app.config["PULL_TIMES_UTC"]),
             "asset_url": asset_url,
+            "season_color": display.SEASONS[met],
+            "season_color_dark": display.SEASONS_DARK[met],
         }
 
     @app.errorhandler(404)
@@ -115,9 +124,9 @@ def register_routes(app: Flask) -> None:
             error="That page doesn't exist.",
         ), 404
 
-    @app.template_filter("number_format")
-    def number_format_filter(value):
-        return "{:,.2f}".format(float(value))
+    @app.template_filter("day")
+    def day_filter(moment):
+        return f"{moment.day} {moment:%B}"
 
     @app.after_request
     def security_headers(response):
@@ -144,13 +153,6 @@ def register_routes(app: Flask) -> None:
         now = datetime.now(timezone.utc)
         view = _market_view(service, now)
         next_pull = next_pull_time(now, current_app.config["PULL_TIMES_UTC"])
-        minutes_until_pull = int((next_pull - now).total_seconds() / 60)
-        cache_status = {
-            "last_refresh": snap.refreshed_at.strftime(TIME_FORMAT),
-            "next_scheduled_pull": next_pull.strftime("%Y-%m-%d %H:%M UTC"),
-            # The template shows "Refreshing..." when this is 0.
-            "minutes_until_refresh": 0 if service.cache.refreshing else max(minutes_until_pull, 1),
-        }
         page = seo.home_page(view["values"], view["rows"], view["is_alt_season"], snap.refreshed_at, frequency)
         return render_template(
             "index.html",
@@ -159,9 +161,14 @@ def register_routes(app: Flask) -> None:
             v=view["values"],
             conditions=view["rows"],
             met_count=view["met_count"],
+            tally=view["tally"],
+            skyline=view["skyline"],
             is_alt_season=view["is_alt_season"],
             stale_sources=view["stale"],
-            cache_status=cache_status,
+            refreshed_at=snap.refreshed_at,
+            next_pull=next_pull,
+            refreshing=service.cache.refreshing,
+            target_at=display.TARGET_AT,
         )
 
     @app.get("/methodology")
@@ -179,7 +186,8 @@ def register_routes(app: Flask) -> None:
             rows=view["rows"],
             met_count=view["met_count"],
             is_alt_season=view["is_alt_season"],
-            refreshed=snap.refreshed_at.strftime("%Y-%m-%d %H:%M UTC") if snap.ready else None,
+            refreshed_at=snap.refreshed_at if snap.ready else None,
+            target_at=display.TARGET_AT,
             pull_times_formatted=_pull_times_text(current_app.config["PULL_TIMES_UTC"]),
             breadth_coins=BREADTH_COINS,
             min_breadth_coins=MIN_BREADTH_COINS,
@@ -196,9 +204,10 @@ def register_routes(app: Flask) -> None:
         if snap.ready:
             view = _market_view(service, datetime.now(timezone.utc))
             png = share_images.get(snap.refreshed_at, lambda: og_image.render(
-                view["rows"], view["is_alt_season"], snap.refreshed_at, host, frequency))
+                view["met_count"], view["is_alt_season"], view["tally"], view["skyline"], snap.refreshed_at, host))
         else:
-            png = share_images.get(None, lambda: og_image.render(None, False, None, host, frequency))
+            png = share_images.get(None, lambda: og_image.render(
+                0, False, f"Five market signals, checked {frequency}.", None, None, host))
         response = current_app.response_class(png, mimetype="image/png")
         response.headers["Cache-Control"] = "public, max-age=3600"
         return response

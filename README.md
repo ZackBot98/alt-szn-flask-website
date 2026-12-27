@@ -68,14 +68,15 @@ app/
   coingecko.py    # HTTP client: rate limiter, monthly budget, 429 back-off
   sources.py      # raw data from CoinGecko and alternative.me
   indicators.py   # indicator definitions, alt season conditions
+  display.py      # bar lengths, altcoin chart, colours and wording for the pages
   cache.py        # snapshot cache with on-disk copy
   scheduler.py    # background refresher (pull schedule)
   routes.py       # pages, /healthz, /status, robots/sitemap/manifest, share image
   seo.py          # page titles, descriptions, JSON-LD, sitemap, robots.txt
   og_image.py     # 1200x630 link-preview image (Pillow)
-  assets/         # tailwind.css (stylesheet source), fonts for the share image (Inter, OFL)
-  templates/      # _head.html and _footer.html are shared by every page
-  static/         # css/site.css is built from assets/tailwind.css (see below)
+  assets/         # fonts for the share image
+  templates/      # base.html is the frame of every page
+  static/         # stylesheet, script, fonts, icons
 wsgi.py           # WSGI entry point (wsgi:app)
 gunicorn.conf.py  # 1 worker x 8 threads (see file for why)
 render.yaml       # Render Blueprint
@@ -96,12 +97,9 @@ python -m pytest tests -q
 
 ### Styles
 
-Pages use Tailwind CSS v3, compiled to `app/static/css/site.css` and committed, so Render needs no Node build. After adding or changing Tailwind classes in a template, rebuild it (CI fails if it is out of date):
+`app/static/css/site.css` is written by hand; there is no build step. The page colour follows the number of signals that are on, from cold violet (none) to orange (all five): see `SEASONS` in `app/display.py`, which also scales the bars. The share image uses the same colours.
 
-```bash
-npm ci
-npm run build:css
-```
+Type is Besley and Libre Franklin (both OFL), served from `app/static/fonts/`. `app/assets/fonts/` holds fixed-weight copies for the share image, because Pillow can't read WOFF2.
 
 ## Deploying on Render
 
@@ -147,7 +145,7 @@ Both send `X-Robots-Tag: noindex` so they stay out of search results.
 - **Link previews**: Open Graph and Twitter card tags on every page. `og:image` points to `/og-image.png?v=<last refresh>`, so X, Telegram and others fetch a fresh image after each update instead of a cached one.
 - **Structured data**: JSON-LD `WebSite` and `Organization` (site name and logo in search results) plus a `WebPage` with `dateModified` set to the last refresh. No ratings or reviews: Google treats invented ones as spam.
 - **Crawling**: `/robots.txt` and `/sitemap.xml` are generated from `SITE_URL`; the sitemap lists the three pages, with the dashboard's `lastmod` set to the last refresh. Unknown URLs return a real 404 marked `noindex`. While data is loading the dashboard returns 503 with `Retry-After`, which crawlers retry rather than index.
-- **Speed**: one 19 KB stylesheet instead of the Tailwind development CDN script, and a small favicon (`favicon.ico`, PNG icons generated from `static/images/icon.svg`) instead of the 2.4 MB SVG.
+- **Speed**: one small stylesheet and two self-hosted fonts instead of the Tailwind development CDN script, and a small favicon (`favicon.ico`, PNG icons matching `static/images/icon.svg`) instead of the 2.4 MB SVG.
 - **Changelog**: its entries are in an embedded Notion page, which search engines do not index as part of `/changelog`. Writing the entries into the template would let them count.
 
 ## Links

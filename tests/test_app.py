@@ -55,9 +55,9 @@ def test_index_renders_cached_data(make_app):
     resp = client.get("/")
     assert resp.status_code == 200
     body = resp.get_data(as_text=True)
-    assert "62.50%" in body  # BTC dominance excluding stablecoins: 1T / (2T - 0.4T)
-    assert "Not Alt Season Yet" in body
-    assert "1 of 5 conditions met" in body
+    assert "<strong>62.5%</strong>" in body  # BTC dominance excluding stablecoins: 1T / (2T - 0.4T)
+    assert "Not yet." in body
+    assert "One of our five signals is on." in body
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
 
 
@@ -232,8 +232,8 @@ def test_client_returns_none_on_error_and_respects_budget():
     assert session.calls == 1
 
 
-def test_signal_badges_follow_the_condition(make_app):
-    # ETH/BTC 0.0345 is below its 0.07 target: its badge must not use the "met" green.
+def test_signal_rows_follow_the_condition(make_app):
+    # ETH/BTC 0.0345 is below its 0.07 target, so its row must read as off.
     body = make_app().test_client().get("/").get_data(as_text=True)
-    eth_card = body[body.index("ETH/BTC Ratio</h2>"):body.index("Target for Alt Season: > 0.07")]
-    assert "bg-red-100" in eth_card and "bg-green-100" not in eth_card
+    eth_row = body[body.index("<h3>ETH/BTC</h3>"):body.index("needs over 0.07")]
+    assert "<b>Off</b>" in eth_row and "<b>On</b>" not in eth_row and 'class="track on"' not in eth_row

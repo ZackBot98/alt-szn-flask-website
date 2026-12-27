@@ -13,104 +13,69 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .display import INK, SEASONS
+
 WIDTH, HEIGHT = 1200, 630
-PAD_X, PAD_Y = 72, 64
+PAD = 64
+LINE_Y = 478          # the Bitcoin line
+CHART_HEIGHT = 330    # tallest gain plus deepest loss
 
-BACKGROUND = "#111827"
-TEXT = "#F9FAFB"
-MUTED = "#9CA3AF"
-TRACK = "#374151"
-RULE = "#1F2937"
-MET = "#22C55E"
-
-SHORT_LABELS = {
-    "btc_dominance": "BTC dominance",
-    "eth_btc": "ETH/BTC",
-    "alt_breadth": "Alts beating BTC",
-    "alt_volume_share": "Alt volume share",
-    "fear_greed": "Fear & Greed",
-}
-
-_HERE = os.path.dirname(__file__)
-_FONTS = os.path.join(_HERE, "assets", "fonts")
-_ICON = os.path.join(_HERE, "static", "images", "icon-192.png")
+_FONTS = os.path.join(os.path.dirname(__file__), "assets", "fonts")
 
 
-def _font(weight: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(os.path.join(_FONTS, f"Inter-{weight}.ttf"), size)
+def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(os.path.join(_FONTS, f"{name}.ttf"), size)
 
 
-def _fit(draw: ImageDraw.ImageDraw, text: str, weight: str, size: int, max_width: int) -> ImageFont.FreeTypeFont:
-    """Largest font up to `size` that keeps `text` within `max_width`."""
-    font = _font(weight, size)
-    while size > 20 and draw.textlength(text, font=font) > max_width:
-        size -= 4
-        font = _font(weight, size)
-    return font
+def _display(size: int) -> ImageFont.FreeTypeFont:
+    return _font("Besley-ExtraBold", size)
 
 
-def _icon(size: int) -> Image.Image:
-    icon = Image.open(_ICON).convert("RGBA").resize((size, size), Image.LANCZOS)
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=size // 5, fill=255)
-    icon.putalpha(mask)
-    return icon
+def _text(size: int) -> ImageFont.FreeTypeFont:
+    return _font("LibreFranklin-Medium", size)
 
 
-def render(rows: list[dict] | None, is_alt_season: bool, refreshed_at: datetime | None,
-           host: str, frequency: str) -> bytes:
-    """PNG bytes. rows=None draws the generic card (no data yet)."""
-    image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
+def render(met: int, is_alt_season: bool, tally: str, skyline: dict | None,
+           refreshed_at: datetime | None, host: str) -> bytes:
+    """PNG bytes. refreshed_at=None draws the generic card (no data yet)."""
+    field = SEASONS[met]
+    image = Image.new("RGB", (WIDTH, HEIGHT), field)
     draw = ImageDraw.Draw(image)
-    right = WIDTH - PAD_X
+    right = WIDTH - PAD
+    under_text = 0.0  # tallest bar below the tally
 
-    # Brand row
-    icon_size = 48
-    image.paste(_icon(icon_size), (PAD_X, PAD_Y), _icon(icon_size))
-    draw.text((PAD_X + icon_size + 16, PAD_Y + icon_size // 2), "The Alt Signal",
-              font=_font("Bold", 30), fill=TEXT, anchor="lm")
+    if skyline:
+        # Leave room above the tallest bar and below the deepest one.
+        height = min(CHART_HEIGHT, 100 / max(skyline["down"], 0.01), 340 / max(skyline["up"], 0.01))
+        width = (right - PAD) / len(skyline["bars"])
+        for i, bar in enumerate(skyline["bars"]):
+            x0, x1 = PAD + i * width + 2, PAD + (i + 1) * width - 2
+            size = bar["height"] * height
+            if bar["beat"]:
+                top = LINE_Y - size
+                draw.rectangle((x0, top, x1, LINE_Y), fill=INK)
+                if bar["cut"]:
+                    draw.polygon(((x0, top + 20), (x1, top + 12), (x1, top + 18), (x0, top + 26)), fill=field)
+                if x0 < PAD + draw.textlength(tally, font=_text(28)) + 20:
+                    under_text = max(under_text, size)
+            else:
+                draw.rectangle((x0, LINE_Y, x1, LINE_Y + size), fill="#ffffff")
+    draw.rectangle((0, LINE_Y - 2, WIDTH, LINE_Y + 1), fill=INK)
+
+    draw.text((PAD, 74), "Is it alt season?", font=_text(34), fill=INK, anchor="ls")
     if refreshed_at is not None:
-        stamp = f"{refreshed_at.day} {refreshed_at:%b %Y} · {refreshed_at:%H:%M} UTC"
-        draw.text((right, PAD_Y + icon_size // 2), stamp, font=_font("Regular", 24), fill=MUTED, anchor="rm")
-
-    # Verdict
-    baseline = 262
-    if rows:
-        met = sum(1 for row in rows if row["met"])
-        score_font = _font("Bold", 64)
-        score = f"{met} / {len(rows)}"
-        draw.text((right, baseline - 30), score, font=score_font, fill=TEXT, anchor="rs")
-        draw.text((right, baseline + 4), "signals met", font=_font("Regular", 24), fill=MUTED, anchor="rs")
-        score_width = int(draw.textlength(score, font=score_font))
-        headline = f"{'Alt season' if is_alt_season else 'Not alt season'}."
-        font = _fit(draw, headline, "Bold", 104, right - PAD_X - score_width - 48)
+        answer = "Yes." if is_alt_season else "Not yet."
+        # Smaller when the bars below it are tall (most coins far ahead of Bitcoin).
+        size = 168 if LINE_Y - under_text > 350 else 112
+        draw.text((PAD - 6, 74 + size), answer, font=_display(size), fill=INK, anchor="ls")
+        # Clear of the "y" in "Not yet."
+        draw.text((PAD, 74 + round(size * 1.27) + 44), tally, font=_text(28), fill=INK, anchor="ls")
+        date = f"{refreshed_at.day} {refreshed_at:%B %Y}"
+        draw.text((right, HEIGHT - 40), date, font=_text(26), fill=INK, anchor="rs")
     else:
-        headline = "Is it alt season?"
-        font = _fit(draw, headline, "Bold", 104, right - PAD_X)
-    draw.text((PAD_X, baseline), headline, font=font, fill=MET if is_alt_season else TEXT, anchor="ls")
-
-    # The five signals
-    columns = rows or [{"key": key, "label": label, "display": "—", "met": None}
-                       for key, label in SHORT_LABELS.items()]
-    gap = 20
-    col_width = (right - PAD_X - gap * (len(columns) - 1)) / len(columns)
-    top = 352
-    label_font, value_font = _font("Regular", 22), _font("Bold", 36)
-    for i, row in enumerate(columns):
-        x = round(PAD_X + i * (col_width + gap))
-        met = row["met"] is True
-        draw.rounded_rectangle((x, top, round(x + col_width), top + 12), radius=4, fill=MET if met else TRACK)
-        label = SHORT_LABELS.get(row["key"], row["label"])
-        draw.text((x, top + 52), label, font=label_font, fill=TEXT if met else MUTED, anchor="ls")
-        draw.text((x, top + 100), row["display"], font=value_font, fill=MET if met else TEXT, anchor="ls")
-
-    # Footer
-    rule_y = HEIGHT - PAD_Y - 52
-    draw.line((PAD_X, rule_y, right, rule_y), fill=RULE, width=2)
-    footer_y = HEIGHT - PAD_Y - 8
-    draw.text((PAD_X, footer_y), f"Five market signals, checked {frequency}.",
-              font=_font("Regular", 24), fill=MUTED, anchor="ls")
-    draw.text((right, footer_y), host, font=_font("Bold", 24), fill=TEXT, anchor="rs")
+        draw.text((PAD - 4, 190), "The Alt Signal", font=_display(112), fill=INK, anchor="ls")
+        draw.text((PAD, 250), tally, font=_text(28), fill=INK, anchor="ls")
+    draw.text((right, 74), host, font=_display(28), fill=INK, anchor="rs")
 
     out = io.BytesIO()
     image.save(out, format="PNG", optimize=True)
