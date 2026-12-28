@@ -9,4 +9,4 @@ tries | .4 | He's used eight.
 offer | .15 | In {2023,=twenty twenty-three,} a company called Unciphered said it could crack that kind of drive.
 offer | .35 | He reportedly said no thanks. He'd already made a handshake deal with two other teams.
 now | .4 | And there's still no confirmed recovery.
-end | 1.8 | Two guesses left. What would you do?
+end | .55 | Two guesses left. What would you do?

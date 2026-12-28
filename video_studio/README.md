@@ -8,8 +8,8 @@ Makes the short vertical videos for the thealtsignal TikTok: voiceover, captions
     .cache/venv/bin/python build.py preview <slug>    # contact sheet
     .cache/venv/bin/python build.py final <slug>      # out/<slug>/<slug>.mp4
 
-Needs Node with Playwright and Chromium, ffmpeg, Python 3 and the Inter font. `PLAYBOOK.md` has the editorial rules and the weekly rhythm; `topics.md` is the log.
+Needs Node with Playwright and Chromium, ffmpeg and Python 3. The website's fonts are in `fonts/`. `PLAYBOOK.md` has the editorial rules and the weekly rhythm; `topics.md` is the log.
 
 CoinGecko's free API does not appear to include a commercial license. Check their terms before earning money from videos that use its data.
 
-**Website look (trial):** a video that sets `look:'season'` in its `scenes.js` uses `season.js` on top of `kit.js`: the website's colors and fonts, block charts, and the animated logo added to the end by `build.py final`. `videos/fear-streak-new-look` is the sample. The playbook does not use it yet; the owner has to approve it first.
+**The look:** a video that sets `look:'season'` in its `scenes.js` uses `season.js` on top of `kit.js`: the website's colors and fonts, block charts, block people, and the animated logo from `brand/` added to the end by `build.py final`. It is the owner's approved template: `build.py` refuses videos that stray from it, and `template.lock` holds the approved version of each file. After a change the owner asked for, run `build.py lock`.

@@ -8,4 +8,4 @@ year | .4 | In fact, crypto spent more than half of {2026=twenty twenty-six} in 
 next | .15 | So, is that a signal to buy? Not so fast.
 next | .15 | After the {2020=twenty twenty} streak, Bitcoin went from about {$8,600=eighty-six hundred dollars} to almost {$58,000=fifty-eight thousand} in a year.
 next | .4 | After the one in {2022,=twenty twenty-two,} it kept sinking, to a new low that November.
-end | 1.8 | Fear tells you how people feel. Not what happens next.
+end | .55 | Fear tells you how people feel. Not what happens next.

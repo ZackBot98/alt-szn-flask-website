@@ -10,4 +10,4 @@ stat | .1 | Most people aren't that lucky.
 stat | .35 | Crypto ATM scams cost Americans {$389=three hundred eighty-nine} {million=million dollars} in {2025.=twenty twenty-five.}
 rule | .1 | So remember one thing.
 rule | .4 | No real business, and no government, will ever tell you to pay at a Bitcoin ATM.
-end | 1.8 | Send this to someone who needs to hear it.
+end | .55 | Send this to someone who needs to hear it.

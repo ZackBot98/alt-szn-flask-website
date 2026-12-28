@@ -10,4 +10,4 @@ good | .15 | The good news? No known quantum computer can do this today.
 good | .35 | And owners are moving. Exposed coins dropped by over {1.5=one point five} million in a month.
 hard | .15 | The hard part? Bitcoin has no boss.
 hard | .35 | The upgrade plans are still drafts, with no launch date.
-end | 1.8 | So Bitcoin isn't broken. But the clock is running.
+end | .55 | So Bitcoin isn't broken. But the clock is running.

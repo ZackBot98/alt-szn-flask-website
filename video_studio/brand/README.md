@@ -6,6 +6,7 @@ The alt cube: a block reading "alt", linked in a chain, with rising bars and a s
 - `colors/`: the logo on each website color. The website's color follows how many of the five signals are on: violet none, blue one, teal two, green three, yellow four, orange all five.
 - `logo-animated.mp4`: 3.5 second vertical version with sound, for the end of a video.
 - `ideas/`: earlier takes, with an A in place of "alt". Not in use.
-- `source/`: `node logo.js` redraws `colors/`. `animate.js` and `sound.py` write the frames and sound for the animation; set `FONTS` to the folder with the website's `besley.woff2` and `libre-franklin.woff2`.
+- `endings/`: the same animation opening on each other video color. `build.py final` adds the right one to every video.
+- `source/`: `make.sh` redraws `colors/`, `logo-animated.mp4` and `endings/`. The videos' template is locked to these files, so run `build.py lock` after a change the owner asked for.
 
 Colors: violet `#a9a3ea`, blue `#7cb4f4`, teal `#55cbc9`, green `#86d072`, yellow `#f6c52e`, orange `#ff7d47`, ink `#211b45`, white.
