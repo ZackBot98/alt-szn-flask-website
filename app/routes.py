@@ -115,6 +115,7 @@ def register_routes(app: Flask) -> None:
             "asset_url": asset_url,
             "season_color": display.SEASONS[met],
             "season_color_dark": display.SEASONS_DARK[met],
+            "logo_accent": display.logo_accent(met),
         }
 
     @app.errorhandler(404)

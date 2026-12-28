@@ -1,7 +1,7 @@
 {#- Page frame. Pages set the `field` block (the coloured area at the top, which
     runs on from the masthead) and the `content` block below it. -#}
 <!DOCTYPE html>
-<html lang="en" style="--season: {{ season_color }}; --season-dark: {{ season_color_dark }}">
+<html lang="en" style="--season: {{ season_color }}; --season-dark: {{ season_color_dark }}; --mark-left: {{ logo_accent }}">
 <head>
 {% include "_head.html" %}
 </head>
@@ -10,7 +10,7 @@
     <div class="field">
         {% block notice %}{% endblock %}
         <header class="masthead wrap">
-            <a class="wordmark" href="{{ url_for('index') }}">The Alt Signal</a>
+            <a class="wordmark" href="{{ url_for('index') }}">{% include "_mark.html" %} The Alt Signal</a>
             <nav aria-label="Site">
                 <a href="{{ url_for('methodology') }}">How it works</a>
                 <a href="{{ url_for('changelog') }}">Changelog</a>
@@ -26,7 +26,7 @@
     </main>
     <footer>
         <div class="wrap">
-            <p class="wordmark">The Alt Signal</p>
+            <p class="wordmark"><svg class="mark" viewBox="218 92 644 938" aria-hidden="true"><use href="#mark"/></svg> The Alt Signal</p>
             <p>Market figures from <a href="https://www.coingecko.com/" rel="noopener">CoinGecko</a>, mood from <a href="https://alternative.me/crypto/fear-and-greed-index/" rel="noopener">alternative.me</a>. This describes the market as it is. It doesn’t predict prices, and it isn’t financial advice.</p>
             <p class="links">
                 <a href="{{ url_for('methodology') }}">How it works</a>

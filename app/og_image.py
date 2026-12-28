@@ -13,14 +13,15 @@ from datetime import datetime
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .display import INK, SEASONS
+from .display import INK, SEASONS, logo_accent
 
 WIDTH, HEIGHT = 1200, 630
 PAD = 64
 LINE_Y = 478          # the Bitcoin line
 CHART_HEIGHT = 330    # tallest gain plus deepest loss
 
-_FONTS = os.path.join(os.path.dirname(__file__), "assets", "fonts")
+_ASSETS = os.path.join(os.path.dirname(__file__), "assets")
+_FONTS = os.path.join(_ASSETS, "fonts")
 
 
 def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -33,6 +34,15 @@ def _display(size: int) -> ImageFont.FreeTypeFont:
 
 def _text(size: int) -> ImageFont.FreeTypeFont:
     return _font("LibreFranklin-Medium", size)
+
+
+def _paste_mark(image: Image.Image, met: int, height: int, right: int, bottom: int) -> int:
+    """Puts the logo with its bottom right corner at (right, bottom). Returns its left edge."""
+    name = "mark.png" if logo_accent(met) == SEASONS[5] else "mark-yellow.png"
+    with Image.open(os.path.join(_ASSETS, name)) as source:
+        mark = source.convert("RGBA").resize((round(source.width * height / source.height), height), Image.LANCZOS)
+    image.paste(mark, (right - mark.width, bottom - height), mark)
+    return right - mark.width
 
 
 def render(met: int, is_alt_season: bool, tally: str, skyline: dict | None,
@@ -75,7 +85,14 @@ def render(met: int, is_alt_season: bool, tally: str, skyline: dict | None,
     else:
         draw.text((PAD - 4, 190), "The Alt Signal", font=_display(112), fill=INK, anchor="ls")
         draw.text((PAD, 250), tally, font=_text(28), fill=INK, anchor="ls")
-    draw.text((right, 74), host, font=_display(28), fill=INK, anchor="rs")
+        # The logo stands on the line, which must not show through its bars.
+        draw.rectangle((right - 165, LINE_Y - 2, right - 41, LINE_Y + 1), fill=field)
+        _paste_mark(image, met, 300, right, LINE_Y + 40)
+    if skyline or refreshed_at is not None:
+        left = _paste_mark(image, met, 92, right, 116)
+        draw.text((left - 18, 98), host, font=_display(28), fill=INK, anchor="rs")
+    else:
+        draw.text((PAD, HEIGHT - 40), host, font=_display(28), fill=INK, anchor="ls")
 
     out = io.BytesIO()
     image.save(out, format="PNG", optimize=True)

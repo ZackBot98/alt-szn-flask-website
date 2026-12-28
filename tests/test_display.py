@@ -94,3 +94,10 @@ def test_stylesheet_files_exist():
     with open(css, encoding="utf-8") as f:
         urls = re.findall(r'url\("([^"]+)"\)', f.read())
     assert urls and all(os.path.exists(os.path.join(os.path.dirname(css), u)) for u in urls)
+
+
+def test_logo_never_blends_into_the_page():
+    """The logo's left side is orange, except on the orange page where it would vanish."""
+    accents = [display.logo_accent(met) for met in range(6)]
+    assert accents == [display.SEASONS[5]] * 5 + [display.SEASONS[4]]
+    assert all(accent != field for accent, field in zip(accents, display.SEASONS))
