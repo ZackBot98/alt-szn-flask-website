@@ -1,4 +1,4 @@
-**Post:** Crypto has been in extreme fear for 46 days straight. Buy signal? Not so fast. Data: Alternative.me. Not financial advice. #bitcoin #crypto #fearandgreed #altseason
+**Post:** 46 straight days of extreme fear in crypto. Buy signal? Not so fast. Not financial advice. #bitcoin #crypto #fearandgreed #altseason
 
 **Post by:** today. The streak grows or ends every day, so the number goes stale fast.
 

@@ -22,7 +22,7 @@ If a much bigger story breaks, it wins over the table.
 6. Write `videos/<slug>/scenes.js` with `kit.js`. Use the existing videos as models: `extreme-fear-streak` and `new-year-1000` (data), `quantum-bitcoin` (news), `two-guesses-left` (story), `atm-scam-save` (scam).
 7. `build.py preview <slug>` and **look at the sheet**. Fix overlaps, clipped text and empty scenes. Preview exact moments with `build.py preview <slug> 3.2,14.5`.
 8. `build.py final <slug>`. Run it in the background; it takes one to two minutes.
-9. Write `videos/<slug>/post.md`: caption, 3 to 5 hashtags, sources with links, anything uncertain.
+9. Write `videos/<slug>/post.md`: caption with 3 to 5 hashtags (150 characters or fewer in total, hashtags included), sources with links, anything uncertain.
 10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
 
 ## Facts
