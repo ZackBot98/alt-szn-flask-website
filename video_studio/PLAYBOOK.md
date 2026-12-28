@@ -23,7 +23,7 @@ If a much bigger story breaks, it wins over the table.
 7. `build.py preview <slug>` and **look at the sheet**. Fix overlaps, clipped text and empty scenes. Preview exact moments with `build.py preview <slug> 3.2,14.5`.
 8. `build.py final <slug>`. Run it in the background; it takes one to two minutes.
 9. Write `videos/<slug>/post.md`: caption, 3 to 5 hashtags, sources with links, anything uncertain.
-10. Add a row to `topics.md`, commit `videos/<slug>/` and `topics.md`, and deliver (below).
+10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
 
 ## Facts
 - Every number needs a source you saw today. Story facts need two independent outlets. If sources disagree, use the cautious figure or leave it out.
