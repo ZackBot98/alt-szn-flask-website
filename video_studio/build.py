@@ -47,7 +47,13 @@ def preview(s,times=None):
 def final(s):
     subprocess.run(['node',R+'/render.js',s,'frames'],check=True)
     vf='format=gbrp,scale=in_range=pc:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=yuv420p'
-    subprocess.run(['ffmpeg','-v','error','-y','-framerate','30','-i',P(s,'frames','%05d.jpg'),'-i',P(s,'voice.wav'),'-af','loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000','-c:v','libx264','-preset','medium','-crf','18','-vf',vf,'-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-r','30','-c:a','aac','-b:a','192k','-ac','2','-movflags','+faststart','-shortest',P(s,s+'.mp4')],check=True)
+    ins=['-framerate','30','-i',P(s,'frames','%05d.jpg'),'-i',P(s,'voice.wav')];end='loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000'
+    if re.search(r"look:\s*'season'",open(f'{R}/videos/{s}/scenes.js',encoding='utf8').read()):  # website look: finish on the animated logo
+        a='aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';ins+=['-i',R+'/brand/logo-animated.mp4']
+        fl=f'[0:v]{vf},setsar=1[v0];[2:v]format=yuv420p,setsar=1[v1];[1:a]{a},apad[a0];[a0]atrim=0:{len(os.listdir(P(s,"frames")))/30:.5f}[a1];[2:a]{a},volume=-3dB[a2];[v0][a1][v1][a2]concat=n=2:v=1:a=1[v][m];[m]{end}[a]'
+        how=['-filter_complex',fl,'-map','[v]','-map','[a]']
+    else: how=['-af',end,'-vf',vf,'-shortest']
+    subprocess.run(['ffmpeg','-v','error','-y',*ins,*how,'-c:v','libx264','-preset','medium','-crf','18','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-r','30','-c:a','aac','-b:a','192k','-ac','2','-movflags','+faststart',P(s,s+'.mp4')],check=True)
     subprocess.run(['rm','-rf',P(s,'frames')]);print(P(s,s+'.mp4'),os.path.getsize(P(s,s+'.mp4'))//1000,'KB')
 def check(*slugs):
     from faster_whisper import WhisperModel
