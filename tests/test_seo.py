@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 import pytest
 from PIL import Image
 
-from app import EXTENSION_KEY
+from app import EXTENSION_KEY, og_image
 from app.seo import DESCRIPTION_LIMIT, home_page, update_frequency
 from test_app import good_fetchers, make_app  # noqa: F401  (make_app is a fixture)
 
@@ -233,3 +233,21 @@ def test_description_skips_missing_values_and_fits():
                                         ((0, 8, 16), "3 times a day"), (tuple(range(24)), "every hour")])
 def test_update_frequency(hours, text):
     assert update_frequency(hours) == text
+
+
+def test_logo_on_every_page_and_share_image(make_app):
+    client = make_app().test_client()
+    for path in ("/", "/methodology", "/changelog", "/nope"):
+        body = client.get(path).get_data(as_text=True)
+        assert body.count('id="mark"') == 1, path          # drawn once in the header
+        assert body.count('<use href="#mark"/>') == 1, path  # and reused in the footer
+        assert "--mark-left: #ff7d47" in body, path
+    purposes = {icon["purpose"] for icon in client.get("/manifest.json").get_json()["icons"]}
+    assert purposes == {"any", "maskable"}
+
+
+@pytest.mark.parametrize("met, left_side", [(0, (255, 125, 71)), (5, (246, 197, 46))])
+def test_share_image_shows_the_logo(met, left_side):
+    png = og_image.render(met, met == 5, "Tally.", None, datetime(2026, 12, 28, tzinfo=timezone.utc), "example.com")
+    colors = Image.open(io.BytesIO(png)).convert("RGB").crop((1060, 20, 1140, 120)).getcolors(10000)
+    assert left_side in {color for count, color in colors if count > 50}

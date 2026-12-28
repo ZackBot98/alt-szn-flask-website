@@ -75,8 +75,8 @@ app/
   routes.py       # pages, /healthz, /status, robots/sitemap/manifest, share image
   seo.py          # page titles, descriptions, JSON-LD, sitemap, robots.txt
   og_image.py     # 1200x630 link-preview image (Pillow)
-  assets/         # fonts for the share image
   templates/      # base.html is the frame of every page
+  assets/         # fonts and logo for the share image
   static/         # stylesheet, script, fonts, icons
 wsgi.py           # WSGI entry point (wsgi:app)
 gunicorn.conf.py  # 1 worker x 8 threads (see file for why)
@@ -143,10 +143,11 @@ Both send `X-Robots-Tag: noindex` so they stay out of search results.
 ## Search and sharing
 
 - **Titles and descriptions**: the dashboard's description states the current verdict and key values ("Not alt season: 1 of 5 signals met on 17 Dec 2026. BTC dominance 66.1% ..."), kept under 160 characters. Wording lives in `app/seo.py`.
+- **Logo**: the alt cube, in the header, footer, icons and share image. Every copy is drawn by `video_studio/brand/source/site.js`; its orange side turns yellow when the page is orange (`display.logo_accent`).
 - **Link previews**: Open Graph and Twitter card tags on every page. `og:image` points to `/og-image.png?v=<last refresh>`, so X, Telegram and others fetch a fresh image after each update instead of a cached one.
 - **Structured data**: JSON-LD `WebSite` and `Organization` (site name and logo in search results) plus a `WebPage` with `dateModified` set to the last refresh. No ratings or reviews: Google treats invented ones as spam.
 - **Crawling**: `/robots.txt` and `/sitemap.xml` are generated from `SITE_URL`; the sitemap lists the three pages, with the dashboard's `lastmod` set to the last refresh. Unknown URLs return a real 404 marked `noindex`. While data is loading the dashboard returns 503 with `Retry-After`, which crawlers retry rather than index.
-- **Speed**: one small stylesheet and two self-hosted fonts instead of the Tailwind development CDN script, and a small favicon (`favicon.ico`, PNG icons matching `static/images/icon.svg`) instead of the 2.4 MB SVG.
+- **Speed**: one small stylesheet and two self-hosted fonts instead of the Tailwind development CDN script, and a small favicon (`favicon.ico`, PNG icons drawn from the logo) instead of the 2.4 MB SVG.
 - **Changelog**: its entries are in an embedded Notion page, which search engines do not index as part of `/changelog`. Writing the entries into the template would let them count.
 
 ## Links

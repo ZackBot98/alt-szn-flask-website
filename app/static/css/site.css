@@ -26,19 +26,28 @@
     --field-ink: var(--ink);
     --lose: #fff;
     --off: var(--season);
+    /* The logo. --mark-left comes from the page (display.logo_accent). */
+    --mark-top: #fff;
+    --mark-right: #211b45;
+    --mark-letters: #211b45;
+    --mark-bars: var(--field);
+    --mark-near: #211b45;
+    --mark-far: #fff;
     --display: Besley, "Clarendon LT Std", Rockwell, Georgia, serif;
     --text: "Libre Franklin", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
     :root {
-        --ink: #f3f1ee;
-        --quiet: #b5b0b8;
-        --paper: #19171d;
-        --rule: #3d3a43;
+        /* The logo's navy, with the bright season colour for the signal bars. */
+        --ink: #fff;
+        --quiet: #c9c4ee;
+        --paper: #211b45;
+        --rule: #4a4380;
         --field: var(--season-dark);
         --field-ink: #fff;
-        --lose: #19171d;
-        --off: var(--season-dark);
+        --lose: #211b45;
+        --mark-right: #a9a3ea;
+        --mark-near: #a9a3ea;
     }
 }
 
@@ -72,8 +81,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .notice { background: #211b45; color: #fff; font-size: 15px; }
 .notice p { padding-block: 10px; }
 .notice button { text-decoration: underline; text-underline-offset: 3px; padding: 11px 12px; margin-block: -11px; }
-.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 28px; padding-block: 20px; }
-.wordmark { font: 800 21px/1.2 var(--display); text-decoration: none; }
+.masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; padding-block: 14px; }
+.wordmark { display: flex; align-items: center; gap: 12px; font: 800 21px/1.2 var(--display); text-decoration: none; }
+.mark { flex: none; width: auto; height: 58px; }
 .masthead nav { display: flex; gap: clamp(14px, 5vw, 22px); font-size: 16px; white-space: nowrap; }
 .masthead nav a { padding-block: 10px; text-decoration: none; }
 .masthead nav a:hover { text-decoration: underline; }
@@ -203,7 +213,8 @@ summary { cursor: pointer; width: fit-content; padding-block: 8px; text-decorati
     .also dd.figure { grid-column: 3; }
 }
 
-footer { background: #211b45; color: #fff; padding-block: 44px 52px; font-size: 16px; }
+footer { --mark-right: #a9a3ea; --mark-near: #a9a3ea; --mark-bars: #211b45; background: #211b45; color: #fff; padding-block: 44px 52px; font-size: 16px; }
+@media (prefers-color-scheme: dark) { footer { border-top: 1px solid var(--rule); } }
 footer .wrap > * + * { margin-top: 14px; }
 footer p { max-width: 44em; }
 .links { display: flex; flex-wrap: wrap; gap: 0 24px; }

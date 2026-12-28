@@ -1,0 +1,12 @@
+hook | .2 | You put {$1,000=one thousand dollars} in Bitcoin on New Year's Day.
+hook | .4 | Today, you'd have {$551.=five hundred fifty-one dollars.}
+bars | .1 | Ethereum? {$524.=Five hundred twenty-four.}
+bars | .1 | Solana? {$474.=Four hundred seventy-four.}
+bars | .1 | XRP? {$423.=Four hundred twenty-three.}
+bars | .3 | And Dogecoin? Just {$404.=four hundred four.}
+bars | .35 | Tron basically went nowhere.
+win | .2 | But a couple of big names paid off.
+win | .15 | Zcash turned that thousand into {$1,541.=fifteen hundred forty-one dollars.}
+win | .4 | And Hyperliquid? Almost {$2,700.=twenty-seven hundred dollars.}
+lesson | .4 | It looks obvious now. It never does in January.
+end | .55 | So, what's your pick for {2027?=twenty twenty-seven?}

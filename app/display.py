@@ -13,14 +13,21 @@ TARGET_AT = 70.0
 # still grows towards the line. The other signals are measured up from zero.
 FALLING_FROM = {"btc_dominance": 80.0}
 
-# The site's colour for 0 to 5 signals on: the logo's bars, from cold to hot.
+# The site's colour for 0 to 5 signals on, from cold to hot. The logo's own colour is the first, violet.
 SEASONS = ("#a9a3ea", "#7cb4f4", "#55cbc9", "#86d072", "#f6c52e", "#ff7d47")
 # The same colours deep enough for white text, for dark mode.
 SEASONS_DARK = ("#4b4696", "#1f5796", "#146f70", "#2f6b2b", "#7d5c00", "#a23c14")
 INK = "#211b45"
+# The orange side of the logo, which turns yellow when the page itself is orange.
+_ORANGE, _YELLOW = SEASONS[5], SEASONS[4]
 
 _WORDS = ("none", "one", "two", "three", "four", "five")
 _NEEDS = {"<": "under", ">": "over", ">=": "at least"}
+
+
+def logo_accent(met: int) -> str:
+    """Colour of the logo's left side on a page with this many signals on."""
+    return _YELLOW if SEASONS[met] == _ORANGE else _ORANGE
 
 
 def signal_bar(row: dict, threshold: float) -> float | None:

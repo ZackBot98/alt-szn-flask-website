@@ -1,0 +1,12 @@
+hook | .4 | This man has two guesses left to unlock {$338=three hundred thirty-eight} {million=million dollars} in Bitcoin.
+video | .1 | In {2011,=twenty eleven,} programmer Stefan Thomas made a cartoon explaining Bitcoin.
+video | .35 | His pay? {7,002=Seven thousand and two} Bitcoin.
+lock | .15 | He stored the keys on an encrypted {USB=U S B} drive called an IronKey.
+lock | .15 | And he wrote the password on a piece of paper.
+lock | .4 | Then he lost the paper.
+tries | .15 | The drive gives you ten tries. Then it wipes itself forever.
+tries | .4 | He's used eight.
+offer | .15 | In {2023,=twenty twenty-three,} a company called Unciphered said it could crack that kind of drive.
+offer | .35 | He reportedly said no thanks. He'd already made a handshake deal with two other teams.
+now | .4 | And there's still no confirmed recovery.
+end | .55 | Two guesses left. What would you do?

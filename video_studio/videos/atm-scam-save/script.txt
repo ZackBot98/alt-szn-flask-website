@@ -1,0 +1,13 @@
+hook | .25 | She'd already fed {$23,900=twenty-three thousand nine hundred dollars} into a Bitcoin ATM.
+hook | .4 | Then a cop walked in.
+call | .15 | White Settlement, Texas. June {2024.=twenty twenty-four.}
+call | .15 | An {84-year-old=eighty-four year old} woman gets a call from someone claiming to be bank security.
+call | .35 | Put cash in a Bitcoin machine, they say, or you'll be arrested.
+help | .15 | A stranger overhears, and gets the police.
+help | .35 | The sergeant takes her phone, and confronts the scammer.
+check | .4 | And police got back every dollar she'd put in.
+stat | .1 | Most people aren't that lucky.
+stat | .35 | Crypto ATM scams cost Americans {$389=three hundred eighty-nine} {million=million dollars} in {2025.=twenty twenty-five.}
+rule | .1 | So remember one thing.
+rule | .4 | No real business, and no government, will ever tell you to pay at a Bitcoin ATM.
+end | .55 | Send this to someone who needs to hear it.
