@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% from "_figures.html" import num, signed, billions, signal_bar %}
+{% set about = {
+    "btc_dominance": "Bitcoin’s share of the market, leaving out stablecoins. It has to fall, so this bar grows as the share shrinks.",
+    "eth_btc": "The price of one ether in bitcoin. It has tended to move before smaller coins.",
+    "alt_breadth": "How many of the 50 biggest altcoins beat Bitcoin over 30 days.",
+    "alt_volume_share": "Altcoins' cut of a day’s trading in the 250 biggest coins.",
+    "fear_greed": "The mood of the market, from 0 (panic) to 100 (euphoria).",
+} %}
+{% set names = {
+    "btc_dominance": "Bitcoin dominance",
+    "eth_btc": "ETH/BTC",
+    "alt_breadth": "Altcoins beating Bitcoin",
+    "alt_volume_share": "Altcoin trading",
+    "fear_greed": "Fear & Greed",
+} %}
+
+{% block notice %}
+        <div class="notice" id="notice" hidden>
+            <p class="wrap">We changed how some figures are measured in December. <a href="{{ url_for('methodology') }}#changes">See what changed</a> <button type="button" id="notice-close">Got it</button></p>
+        </div>
+        <script>
+            // Shown until dismissed, and for at most 30 days from the first visit.
+            try {
+                const first = Number(localStorage.getItem('bannerCreated_v2')) || Date.now();
+                localStorage.setItem('bannerCreated_v2', first);
+                document.getElementById('notice').hidden =
+                    localStorage.getItem('bannerDismissed_v2') !== null || Date.now() - first > 30 * 864e5;
+            } catch (e) { /* storage blocked: leave it hidden */ }
+        </script>
+{% endblock %}
+
+{% block field %}
+        <main class="verdict wrap">
+            <h1>Is it alt season?</h1>
+            <p class="answer">{{ "Yes." if is_alt_season else "Not yet." }}</p>
+            <p class="tally">{{ tally }}</p>
+            <p class="stamp">
+                Updated {{ refreshed_at|day }} at {{ refreshed_at.strftime('%H:%M') }} UTC.
+                {% if refreshing %}Fetching new figures now.{% else %}Next update at {{ next_pull.strftime('%H:%M') }}.{% endif %}
+                {% if stale_sources %}Some sources didn’t answer last time, so figures marked “old” may be out of date.{% endif %}
+            </p>
+        </main>
+        {% if skyline %}
+        <figure class="skyline" style="--up: {{ skyline.up }}; --down: {{ skyline.down }}; --clear: {{ skyline.clear }}">
+            <div class="wrap">
+                <div class="bars" id="bars" role="img" aria-label="Bar chart: {{ skyline.beat }} of the {{ skyline.bars|length }} biggest altcoins beat Bitcoin over the past 30 days. The full list follows.">
+                    {% for coin in skyline.bars %}
+                    <div class="{{ 'win' if coin.beat else 'lose' }}{{ ' cut' if coin.cut }}" style="--v: {{ coin.height }}" data-name="{{ coin.name }}" data-btc="{{ signed(coin.vs_btc) }}" data-usd="{{ signed(coin.change_30d) }}"><i></i><b>{{ coin.symbol }}</b></div>
+                    {% endfor %}
+                    {% set best, worst = skyline.bars[-1], skyline.bars[0] %}
+                    {% if best.beat %}<span class="peak">{{ best.symbol }} {{ signed(best.vs_btc, 0) }}</span>{% endif %}
+                    {% if not worst.beat %}<span class="trough">{{ worst.symbol }} {{ signed(worst.vs_btc, 0) }}</span>{% endif %}
+                </div>
+            </div>
+            <figcaption class="wrap">
+                <div>
+                    <h2>{% if skyline.beat == skyline.bars|length %}All {{ skyline.beat }} of the{% else %}{{ skyline.beat or "None" }} of the {{ skyline.bars|length }}{% endif %} biggest altcoins beat Bitcoin over the past 30 days.</h2>
+                    <p>
+                        {% if v.btc_roi_30d is not none and v.btc_roi_30d < 0 %}
+                        Bitcoin itself fell {{ '%.1f'|format(v.btc_roi_30d|abs) }}%, so beating it isn’t the same as making money. In dollars, {{ skyline.up_in_dollars }} of these coins are up.
+                        {% elif v.btc_roi_30d is not none %}
+                        Bitcoin rose {{ '%.1f'|format(v.btc_roi_30d) }}% itself, and {{ skyline.up_in_dollars }} of these coins are up in dollars.
+                        {% endif %}
+                    </p>
+                </div>
+                <p class="readout" id="readout" aria-hidden="true">The line is Bitcoin. Each bar is a coin, worst to best. Slide across the chart to read them.</p>
+            </figcaption>
+            <details class="wrap">
+                <summary>List all {{ skyline.bars|length }} coins</summary>
+                <ol class="coins">
+                    {% for coin in skyline.bars|reverse %}
+                    <li><span>{{ coin.name }}</span> <span>{{ signed(coin.vs_btc) }}</span> <small>{{ signed(coin.change_30d) }} in dollars</small></li>
+                    {% endfor %}
+                </ol>
+            </details>
+        </figure>
+        {% else %}
+        <p class="wrap nodata">The coin-by-coin comparison isn’t available right now. It comes back with the next update.</p>
+        {% endif %}
+{% endblock %}
+
+{% block content %}
+    <section class="wrap signals" aria-labelledby="signals-title">
+        <div class="lede">
+            <h2 id="signals-title">The five signals</h2>
+            <p>We call alt season when every bar crosses the line at the same time.</p>
+        </div>
+        <ul style="--at: {{ target_at }}%">
+            {% for row in conditions %}
+            <li class="{{ 'on' if row.met }}">
+                <div class="what">
+                    <h3>{{ names[row.key] }}</h3>
+                    <p>{{ about[row.key] }}</p>
+                </div>
+                {{ signal_bar(row, target_at) }}
+                <div class="reading">
+                    <strong>{{ row.display }}</strong>
+                    <span>{% if row.met is none %}No data yet{% else %}<b>{{ "On" if row.met else "Off" }}</b>, needs {{ row.needs }}{% endif %}</span>
+                    {% if row.stale and row.met is not none %}<em>Old figure</em>{% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="charts" aria-labelledby="charts-title">
+        <div class="wrap">
+            <div class="lede">
+                <h2 id="charts-title">The charts</h2>
+                <p>Live charts from TradingView. Its dominance and market cap lines count stablecoins and ours don’t, so expect different numbers.</p>
+            </div>
+            <div class="tabs" role="tablist" aria-label="Chart">
+                {% for id, label, symbol in [
+                    ("dominance", "Bitcoin dominance", "CRYPTOCAP:BTC.D"),
+                    ("ethbtc", "ETH/BTC", "BINANCE:ETHBTC"),
+                    ("altcap", "Altcoin market cap", "CRYPTOCAP:TOTAL2"),
+                    ("altshare", "Altcoin share", "CRYPTOCAP:TOTAL2/CRYPTOCAP:TOTAL"),
+                ] %}
+                <button type="button" role="tab" id="tab-{{ id }}" aria-controls="chart" aria-selected="{{ 'true' if loop.first else 'false' }}" {{ 'tabindex="-1"' if not loop.first }} data-symbol="{{ symbol }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+            <div class="chart" id="chart" role="tabpanel" aria-labelledby="tab-dominance">
+                <div id="chart-widget"><p>The chart loads from TradingView. If it doesn’t appear, a content blocker may be stopping it.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="wrap also" aria-labelledby="also-title">
+        <div class="lede">
+            <h2 id="also-title">Other numbers</h2>
+            <p>Useful for reading the signals. They don’t count towards the answer.</p>
+        </div>
+        <dl>
+            <div>
+                <dt>Bitcoin over 30 days</dt>
+                <dd class="why">When Bitcoin drops, altcoins can beat it and still lose money.</dd>
+                <dd class="figure">{{ signed(v.btc_roi_30d) }}</dd>
+            </div>
+            <div>
+                <dt>Bitcoin RSI, 14 days</dt>
+                <dd class="why">{% if v.btc_rsi is none %}No data yet.{% elif v.btc_rsi >= 70 %}Overbought. Over 70 means it has climbed fast.{% elif v.btc_rsi <= 30 %}Oversold. Under 30 means it has dropped fast.{% else %}Neutral. Under 30 is oversold, over 70 is overbought.{% endif %}</dd>
+                <dd class="figure">{{ num(v.btc_rsi) }}</dd>
+            </div>
+            <div>
+                <dt>Ten biggest altcoins</dt>
+                <dd class="why">Their median result against Bitcoin over 30 days.</dd>
+                <dd class="figure">{{ signed(v.top10_median_vs_btc) }}</dd>
+            </div>
+            <div>
+                <dt>All altcoins together</dt>
+                <dd class="why">That’s {{ num(v.altcoin_dominance, '%.1f', '%') }} of the market once stablecoins are left out.</dd>
+                <dd class="figure">{{ billions(v.altcoin_market_cap) }}</dd>
+            </div>
+            <div>
+                <dt>Bitcoin dominance, as usually quoted</dt>
+                <dd class="why">Lower than ours because it counts stablecoins as part of the market.</dd>
+                <dd class="figure">{{ num(v.btc_dominance_standard, '%.1f', '%') }}</dd>
+            </div>
+            <div>
+                <dt>Stablecoins and tokenized assets</dt>
+                <dd class="why">Of all crypto by value. They follow the dollar, gold or stocks, so we leave them out.</dd>
+                <dd class="figure">{{ num(v.pegged_share, '%.1f', '%') }}</dd>
+            </div>
+        </dl>
+    </section>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ asset_url('js/dashboard.js') }}" defer></script>
+    <script src="https://s3.tradingview.com/tv.js" async></script>
+{% endblock %}
