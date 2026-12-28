@@ -18,7 +18,7 @@ SAME_AS = (
     "https://buymeacoffee.com/thealtsignal",
 )
 # Change this when the methodology page's content changes (sitemap lastmod).
-METHODOLOGY_UPDATED = "2026-12-27"
+METHODOLOGY_UPDATED = "2026-12-28"
 # Search results cut descriptions at roughly this many characters.
 DESCRIPTION_LIMIT = 160
 

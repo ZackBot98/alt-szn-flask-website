@@ -3,6 +3,9 @@
     context processor in routes.py. -#}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {%- if reload_after %}
+    <meta http-equiv="refresh" content="{{ reload_after }}">
+    {%- endif %}
     <title>{{ page.title }}</title>
     {%- if page.description %}
     <meta name="description" content="{{ page.description }}">

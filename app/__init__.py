@@ -2,8 +2,8 @@
 Alt Season Indicators (thealtsignal.com).
 
 create_app() builds the Flask app, the CoinGecko client and the market data
-cache, and starts the background refresher. Served on Render by
-`gunicorn -c gunicorn.conf.py wsgi:app` (see render.yaml).
+cache. The background refresher starts with the first request. Served on
+Render by gunicorn (see render.yaml).
 """
 
 from __future__ import annotations
@@ -72,7 +72,12 @@ def create_app(overrides: dict | None = None,
     register_routes(app)
 
     if app.config["ENABLE_SCHEDULER"]:
-        scheduler.start()
+        # Started by the first request (on Render, the health check) and not here:
+        # with gunicorn --preload this code runs in the parent process, and a thread
+        # started there never reaches the worker that serves the pages.
+        @app.before_request
+        def ensure_refresher():
+            scheduler.start()
     return app
 
 

@@ -132,6 +132,15 @@ class Condition:
     def target(self) -> str:
         return f"{self.op} {self.fmt(self.threshold)}"
 
+    def display(self, value: float) -> str:
+        """Rounded for reading, with more decimals when rounding would land on the wrong
+        side of the target: 44.96% is under 45%, so it must not be shown as 45.0%."""
+        text, digits = self.fmt(value), 2
+        while self.met(float(text.rstrip("%"))) != self.met(value) and digits < 8:
+            text = f"{value:.{digits}f}" + ("%" if text.endswith("%") else "")
+            digits += 1
+        return text
+
     def met(self, value) -> bool | None:
         if value is None:
             return None
@@ -149,8 +158,8 @@ def _pct(v: float) -> str:
 CONDITIONS = (
     Condition("btc_dominance", "Bitcoin dominance", "<", 45, _pct, ("global", "pegged")),
     Condition("eth_btc", "ETH/BTC", ">", 0.07, lambda v: f"{v:.4f}".rstrip("0"), ("eth_btc",)),
-    Condition("alt_breadth", "Top 50 alts beating BTC (30d)", ">=", 75, _pct, ("top_coins", "pegged")),
-    Condition("alt_volume_share", "Altcoin share of volume (24h)", ">", 60, _pct, ("top_coins", "pegged")),
+    Condition("alt_breadth", "Altcoins beating Bitcoin", ">=", 75, _pct, ("top_coins", "pegged")),
+    Condition("alt_volume_share", "Altcoin trading", ">", 60, _pct, ("top_coins", "pegged")),
     Condition("fear_greed", "Fear & Greed", ">", 65, lambda v: f"{v:.0f}", ("fear_greed",)),
 )
 
@@ -166,7 +175,7 @@ def evaluate(values: dict, stale_sources: set[str] = frozenset()) -> list[dict]:
             "target": cond.target,
             "threshold": cond.threshold,
             "value": value,
-            "display": cond.fmt(value) if value is not None else "—",
+            "display": cond.display(value) if value is not None else "—",
             "met": cond.met(value),
             "stale": bool(stale_sources & set(cond.sources)),
         })

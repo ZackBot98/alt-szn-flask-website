@@ -65,7 +65,23 @@ def test_index_is_503_until_first_refresh(make_app):
     resp = make_app(refresh=False).test_client().get("/")
     assert resp.status_code == 503
     assert resp.headers["Retry-After"] == "60"
-    assert "loading" in resp.get_data(as_text=True)
+    body = resp.get_data(as_text=True)
+    assert "<h1>Loading</h1>" in body
+    assert '<meta http-equiv="refresh" content="5">' in body
+
+
+def test_only_the_loading_page_reloads_itself(make_app):
+    client = make_app().test_client()
+    for path in ("/", "/methodology", "/changelog", "/nope"):
+        assert "http-equiv" not in client.get(path).get_data(as_text=True), path
+
+
+def test_versioned_files_are_cached_for_good_and_others_are_not(make_app):
+    client = make_app().test_client()
+    assert "immutable" in client.get("/static/css/site.css?v=abc").headers["Cache-Control"]
+    assert "immutable" in client.get("/static/fonts/besley.woff2").headers["Cache-Control"]
+    assert "immutable" not in client.get("/static/css/site.css").headers["Cache-Control"]
+    assert "immutable" not in client.get("/static/nope.css?v=abc").headers.get("Cache-Control", "")
 
 
 def test_healthz_is_200_even_without_data(make_app):
@@ -187,6 +203,56 @@ def test_scheduler_retries_sooner_after_total_failure(tmp_path):
     assert scheduler._tick(datetime.now(timezone.utc)) <= timedelta(minutes=15)
 
 
+def test_scheduler_waits_a_minute_then_backs_off_while_there_is_nothing_to_show(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.scheduler.next_pull_time", lambda now, hours: now + timedelta(hours=8))
+    cache = MarketDataCache({"global": lambda: None}, str(tmp_path / "snap.json"))
+    scheduler = RefreshScheduler(cache, PULLS, retry_minutes=15)
+    waits = [scheduler._tick(datetime.now(timezone.utc)) for _ in range(9)]
+    assert waits[:3] == [timedelta(minutes=m) for m in (1, 2, 4)]
+    assert waits[-1] == timedelta(hours=1)
+
+
+def test_scheduler_retries_only_the_source_that_failed(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.scheduler.next_pull_time", lambda now, hours: now + timedelta(hours=8))
+    calls, answer = [], {"eth_btc": None}
+    fetchers = {key: (lambda k=key, v=value: (calls.append(k), answer.get(k, v))[1])
+                for key, value in raw_data().items()}
+    cache = MarketDataCache(fetchers, str(tmp_path / "snap.json"))
+    scheduler = RefreshScheduler(cache, PULLS, retry_minutes=15)
+
+    assert scheduler._tick(datetime.now(timezone.utc)) == timedelta(minutes=15)
+    first = cache.snapshot()
+    assert first.failed_keys == ("eth_btc",) and "eth_btc" not in first.data
+
+    calls.clear()
+    assert scheduler._tick(datetime.now(timezone.utc)) == timedelta(minutes=30)
+    assert calls == ["eth_btc"]
+
+    answer["eth_btc"] = 0.05
+    assert scheduler._tick(datetime.now(timezone.utc)) > timedelta(hours=7)
+    snap = cache.snapshot()
+    assert snap.data["eth_btc"] == 0.05 and not snap.failed_keys
+    # The other figures are still from the first pull, but the share image must be redrawn.
+    assert snap.refreshed_at == first.refreshed_at and snap.changed_at > first.changed_at
+
+
+def test_refresher_starts_with_the_first_request_and_only_once(tmp_path):
+    # Not in create_app(): under gunicorn --preload that runs in the wrong process.
+    app = create_app({"CACHE_SNAPSHOT_PATH": str(tmp_path / "snap.json"), "TESTING": True,
+                      "ENABLE_SCHEDULER": True}, fetchers=good_fetchers())
+    scheduler = app.extensions[EXTENSION_KEY].scheduler
+    try:
+        assert not scheduler.running
+        client = app.test_client()
+        client.get("/healthz")
+        assert scheduler.running
+        thread = scheduler._thread
+        client.get("/healthz")
+        assert scheduler._thread is thread
+    finally:
+        scheduler.stop()
+
+
 # --- indicators & client -----------------------------------------------------
 
 class FakeResponse:
@@ -230,6 +296,16 @@ def test_client_returns_none_on_error_and_respects_budget():
     assert client.get("global") is None
     assert client.get("global") is None  # budget of 1 used up
     assert session.calls == 1
+
+
+@pytest.mark.parametrize("lost, sentence", [
+    ({}, None),
+    ({"fear_greed": None}, "1 of the signals has no data right now, so it counts as off."),
+    ({"pegged": None}, "3 of the signals have no data right now, so they count as off."),
+])
+def test_page_says_when_signals_have_no_data(make_app, lost, sentence):
+    body = make_app(good_fetchers(**lost)).test_client().get("/").get_data(as_text=True)
+    assert (sentence in body) if sentence else ("no data right now" not in body)
 
 
 def test_signal_rows_follow_the_condition(make_app):

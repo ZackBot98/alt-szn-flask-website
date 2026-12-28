@@ -54,7 +54,10 @@ body {
     display: flex;
     flex-direction: column;
 }
-.field:has(+ footer) { flex: 1; }  /* error pages: nothing in between */
+main { flex: 1; display: flex; flex-direction: column; }
+main > .field:last-child { flex: 1; }  /* error pages: nothing below */
+.skip { position: absolute; left: 12px; top: -100px; z-index: 2; padding: 10px 16px; background: #211b45; color: #fff; }
+.skip:focus { top: 12px; }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 h2 { font: 800 clamp(28px, 3.4vw, 42px)/1.08 var(--display); text-wrap: balance; }
 h3 { font: 700 20px/1.25 var(--text); }
@@ -134,7 +137,7 @@ summary { cursor: pointer; width: fit-content; padding-block: 8px; text-decorati
     /* The chart climbs to the right, so it tucks in beside the headline as far as the low bars allow. */
     .bars { --rise: max(var(--h) * var(--up), 84px); margin-top: calc(-1 * clamp(0px, var(--h) * var(--clear) - 84px, 250px)); height: calc(var(--rise) + max(var(--h) * var(--down), 84px)); }
     .tally, .stamp { max-width: 60%; }
-    .bars b { display: block; position: absolute; left: 50%; writing-mode: vertical-rl; transform: translateX(-50%); font-weight: 500; font-size: 13px; line-height: 1; }
+    .bars b { display: block; position: absolute; left: 50%; writing-mode: vertical-rl; transform: translateX(-50%); font-weight: 500; font-size: 13px; line-height: 1; max-height: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .win b { top: calc(var(--rise) + 9px); }
     .lose b { bottom: calc(100% - var(--rise) + 9px); }
     figcaption { grid-template-columns: 1fr 19em; gap: 48px; }
@@ -221,6 +224,7 @@ h2 + .rule { margin-top: 26px; }
 .rule p { max-width: 40em; }
 .rule p + p { margin-top: 10px; color: var(--quiet); }
 .rule .now { font-size: 16px; }
+.rule .now b { font-weight: 700; }
 .rule .now strong { display: block; font: 800 32px/1.2 var(--display); }
 .rule .track { height: 20px; margin-top: 16px; }
 .facts { margin-top: 22px; }

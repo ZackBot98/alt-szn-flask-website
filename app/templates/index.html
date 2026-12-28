@@ -4,19 +4,12 @@
     "btc_dominance": "Bitcoin’s share of the market, leaving out stablecoins. It has to fall, so this bar grows as the share shrinks.",
     "eth_btc": "The price of one ether in bitcoin. It has tended to move before smaller coins.",
     "alt_breadth": "How many of the 50 biggest altcoins beat Bitcoin over 30 days.",
-    "alt_volume_share": "Altcoins' cut of a day’s trading in the 250 biggest coins.",
+    "alt_volume_share": "Altcoins’ cut of a day’s trading in the 250 biggest coins.",
     "fear_greed": "The mood of the market, from 0 (panic) to 100 (euphoria).",
-} %}
-{% set names = {
-    "btc_dominance": "Bitcoin dominance",
-    "eth_btc": "ETH/BTC",
-    "alt_breadth": "Altcoins beating Bitcoin",
-    "alt_volume_share": "Altcoin trading",
-    "fear_greed": "Fear & Greed",
 } %}
 
 {% block notice %}
-        <div class="notice" id="notice" hidden>
+        <div class="notice" id="notice" role="region" aria-label="Notice" hidden>
             <p class="wrap">We changed how some figures are measured in December. <a href="{{ url_for('methodology') }}#changes">See what changed</a> <button type="button" id="notice-close">Got it</button></p>
         </div>
         <script>
@@ -31,16 +24,18 @@
 {% endblock %}
 
 {% block field %}
-        <main class="verdict wrap">
+        <div class="verdict wrap">
             <h1>Is it alt season?</h1>
             <p class="answer">{{ "Yes." if is_alt_season else "Not yet." }}</p>
             <p class="tally">{{ tally }}</p>
             <p class="stamp">
                 Updated {{ refreshed_at|day }} at {{ refreshed_at.strftime('%H:%M') }} UTC.
                 {% if refreshing %}Fetching new figures now.{% else %}Next update at {{ next_pull.strftime('%H:%M') }}.{% endif %}
+                {% set missing = conditions|selectattr("met", "none")|list|length %}
+                {% if missing %}{{ missing }} of the signals {{ "has" if missing == 1 else "have" }} no data right now, so {{ "it counts" if missing == 1 else "they count" }} as off. We’ll try again within the hour.{% endif %}
                 {% if stale_sources %}Some sources didn’t answer last time, so figures marked “old” may be out of date.{% endif %}
             </p>
-        </main>
+        </div>
         {% if skyline %}
         <figure class="skyline" style="--up: {{ skyline.up }}; --down: {{ skyline.down }}; --clear: {{ skyline.clear }}">
             <div class="wrap">
@@ -64,7 +59,7 @@
                         {% endif %}
                     </p>
                 </div>
-                <p class="readout" id="readout" aria-hidden="true">The line is Bitcoin. Each bar is a coin, worst to best. Slide across the chart to read them.</p>
+                <p class="readout" id="readout" aria-hidden="true">The line is Bitcoin. Each bar is a coin, worst to best. Move across the chart to read them.</p>
             </figcaption>
             <details class="wrap">
                 <summary>List all {{ skyline.bars|length }} coins</summary>
@@ -76,7 +71,7 @@
             </details>
         </figure>
         {% else %}
-        <p class="wrap nodata">The coin-by-coin comparison isn’t available right now. It comes back with the next update.</p>
+        <p class="wrap nodata">The coin-by-coin comparison isn’t available right now. We’ll try again within the hour.</p>
         {% endif %}
 {% endblock %}
 
@@ -90,7 +85,7 @@
             {% for row in conditions %}
             <li class="{{ 'on' if row.met }}">
                 <div class="what">
-                    <h3>{{ names[row.key] }}</h3>
+                    <h3>{{ row.label }}</h3>
                     <p>{{ about[row.key] }}</p>
                 </div>
                 {{ signal_bar(row, target_at) }}
