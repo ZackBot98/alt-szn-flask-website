@@ -11,3 +11,4 @@ Dates are America/New_York. The first two were made before the studio existed, s
 | 2026-12-27 | atm-scam-save | Scam | Texas police stop a Bitcoin ATM scam (June 2024) |
 | 2026-12-27 | extreme-fear-streak | Data | 46 days of extreme fear, tied for third-longest |
 | 2026-12-27 | two-guesses-left | Story | Stefan Thomas and the 7,002 BTC IronKey |
+| 2026-12-28 | easier-to-mine | Data | Bitcoin mining difficulty down 14.6%, its first yearly drop |
