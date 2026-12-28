@@ -1,0 +1,241 @@
+/* The Alt Signal. Written by hand, no build step.
+   --season comes from the page (display.SEASONS): cold when few signals are on, hot when all are. */
+
+@font-face {
+    font-family: Besley;
+    src: url("../fonts/besley.woff2") format("woff2");
+    font-weight: 400 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Libre Franklin";
+    src: url("../fonts/libre-franklin.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light dark;
+    --season: #7cb4f4;
+    --season-dark: #1f5796;
+    --ink: #211b45;
+    --quiet: #5b5677;
+    --paper: #fff;
+    --rule: #d8d5e4;
+    --field: var(--season);
+    --field-ink: var(--ink);
+    --lose: #fff;
+    --off: var(--season);
+    --display: Besley, "Clarendon LT Std", Rockwell, Georgia, serif;
+    --text: "Libre Franklin", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ink: #f3f1ee;
+        --quiet: #b5b0b8;
+        --paper: #19171d;
+        --rule: #3d3a43;
+        --field: var(--season-dark);
+        --field-ink: #fff;
+        --lose: #19171d;
+        --off: var(--season-dark);
+    }
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 17px/1.5 var(--text);
+    overflow-x: clip;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+main { flex: 1; display: flex; flex-direction: column; }
+main > .field:last-child { flex: 1; }  /* error pages: nothing below */
+.skip { position: absolute; left: 12px; top: -100px; z-index: 2; padding: 10px 16px; background: #211b45; color: #fff; }
+.skip:focus { top: 12px; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+h2 { font: 800 clamp(28px, 3.4vw, 42px)/1.08 var(--display); text-wrap: balance; }
+h3 { font: 700 20px/1.25 var(--text); }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 3px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.wrap { width: 100%; max-width: 1248px; margin-inline: auto; padding-inline: max(20px, 3.2vw); }
+
+/* Top of every page */
+.field { background: var(--field); color: var(--field-ink); }
+.notice { background: #211b45; color: #fff; font-size: 15px; }
+.notice p { padding-block: 10px; }
+.notice button { text-decoration: underline; text-underline-offset: 3px; padding: 11px 12px; margin-block: -11px; }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 28px; padding-block: 20px; }
+.wordmark { font: 800 21px/1.2 var(--display); text-decoration: none; }
+.masthead nav { display: flex; gap: clamp(14px, 5vw, 22px); font-size: 16px; white-space: nowrap; }
+.masthead nav a { padding-block: 10px; text-decoration: none; }
+.masthead nav a:hover { text-decoration: underline; }
+
+/* The answer */
+.verdict { position: relative; z-index: 1; padding-top: clamp(16px, 3vw, 40px); }
+.verdict h1 { font: 600 clamp(20px, 2vw, 25px)/1.3 var(--text); }
+.answer { font: 900 clamp(60px, 18.5vw, 72px)/1 var(--display); letter-spacing: -.035em; white-space: nowrap; margin: 0 0 0 -.03em; padding-bottom: .23em; }
+.tally { font-size: clamp(19px, 1.9vw, 24px); line-height: 1.35; font-weight: 500; max-width: 24em; }
+.stamp { margin-top: 10px; font-size: 15px; max-width: 34em; }
+
+/* Altcoins against Bitcoin: one bar per coin, the line is Bitcoin */
+.skyline { --h: clamp(230px, 40vw, 470px); padding-bottom: clamp(32px, 4vw, 56px); overflow-x: clip; }
+.bars {
+    --rise: calc(var(--h) * var(--up));
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: calc(var(--rise) + max(var(--h) * var(--down), 36px));
+    margin-top: 44px;
+    touch-action: pan-y;
+}
+.bars::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--rise) - 1.5px);
+    left: -50vw;
+    right: -50vw;
+    height: 3px;
+    background: var(--field-ink);
+}
+.bars > div { position: relative; }
+.bars i { position: absolute; inset-inline: 9%; height: calc(var(--h) * var(--v)); min-height: 3px; }
+.win i { top: calc(var(--rise) - var(--h) * var(--v)); background: var(--field-ink); }
+.lose i { top: var(--rise); background: var(--lose); }
+.cut i { clip-path: polygon(0 0, 100% 0, 100% 14px, 0 22px, 0 28px, 100% 20px, 100% 100%, 0 100%); }
+.bars b { display: none; }
+.active i { outline: 3px solid var(--lose); }
+.lose.active i { outline-color: var(--field-ink); }
+.peak, .trough { position: absolute; font-weight: 700; font-size: 15px; line-height: 1; white-space: nowrap; }
+.peak { right: 0; top: calc(var(--rise) - var(--h) * var(--up) - 23px); }
+.trough { left: 0; top: calc(100% + 8px); }
+figcaption { display: grid; gap: 18px; padding-top: 40px; }
+figcaption h2 { font-size: clamp(25px, 2.7vw, 34px); max-width: 19em; }
+figcaption h2 + p { margin-top: 10px; max-width: 34em; }
+.readout { font-size: 16px; min-height: 3em; }
+.readout strong { display: block; font: 800 24px/1.2 var(--display); }
+.skyline details { margin-top: 18px; }
+summary { cursor: pointer; width: fit-content; padding-block: 8px; text-decoration: underline; text-underline-offset: 3px; }
+.coins { list-style: none; columns: 21em; column-gap: 40px; padding-top: 12px; font-size: 15px; }
+.coins li { display: grid; grid-template-columns: 1fr auto 8.6em; gap: 12px; break-inside: avoid; padding: 5px 0; border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
+.coins span:first-child { min-width: min-content; }
+.coins span:nth-child(2) { font-weight: 700; }
+.coins small { font-size: 14px; text-align: right; }
+.nodata { padding-block: 32px 56px; }
+
+@media (min-width: 465px) { .answer { font-size: clamp(72px, 15.5vw, 208px); } }
+@media (min-width: 900px) {
+    /* The chart climbs to the right, so it tucks in beside the headline as far as the low bars allow. */
+    .bars { --rise: max(var(--h) * var(--up), 84px); margin-top: calc(-1 * clamp(0px, var(--h) * var(--clear) - 84px, 250px)); height: calc(var(--rise) + max(var(--h) * var(--down), 84px)); }
+    .tally, .stamp { max-width: 60%; }
+    .bars b { display: block; position: absolute; left: 50%; writing-mode: vertical-rl; transform: translateX(-50%); font-weight: 500; font-size: 13px; line-height: 1; max-height: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .win b { top: calc(var(--rise) + 9px); }
+    .lose b { bottom: calc(100% - var(--rise) + 9px); }
+    figcaption { grid-template-columns: 1fr 19em; gap: 48px; }
+}
+
+/* Sections below */
+.lede { max-width: 40em; }
+.lede p { margin-top: 10px; font-size: 18px; color: var(--quiet); }
+
+.signals { padding-block: clamp(52px, 7vw, 96px) clamp(44px, 6vw, 80px); }
+.signals ul { list-style: none; margin-top: clamp(24px, 3vw, 40px); }
+.signals li { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; padding-block: 22px 0; }
+.what p { color: var(--quiet); font-size: 16px; line-height: 1.42; margin-top: 3px; max-width: 30em; }
+.what { grid-column: 1 / -1; }
+.signals .track { grid-column: 1 / -1; order: 3; margin-top: 8px; }
+.reading { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-top: 4px; }
+.reading strong { font: 800 30px/1.1 var(--display); }
+.reading span { font-size: 16px; }
+.reading b { font-weight: 700; }
+.reading em { font-style: normal; font-size: 15px; color: var(--quiet); }
+.track { position: relative; height: 34px; }
+.track i { position: absolute; inset: 0 auto 0 0; background: var(--off); }
+.track.on i { background: var(--ink); }
+.track::after { content: ""; position: absolute; left: var(--at); top: -7px; bottom: -7px; width: 3px; margin-left: -1.5px; background: var(--ink); }
+.track.on::after { background: linear-gradient(var(--ink) 7px, var(--season) 7px calc(100% - 7px), var(--ink) calc(100% - 7px)); }
+
+@media (min-width: 900px) {
+    /* One unbroken line through all five rows. */
+    .signals li { grid-template-columns: 19em 1fr 11em; align-items: center; gap: 36px; padding-block: 0; }
+    .what, .reading, .signals .track { grid-column: auto; order: 0; margin: 0; }
+    .what { padding-block: 18px; }
+    .reading { display: block; }
+    .reading strong { display: block; font-size: 36px; }
+    .reading em { display: block; }
+    .signals .track { align-self: stretch; height: auto; }
+    .signals .track i { top: 24px; bottom: 24px; }
+    .signals .track::after { top: 0; bottom: 0; }
+    .signals .track.on::after { background: linear-gradient(var(--ink) 24px, var(--season) 24px calc(100% - 24px), var(--ink) calc(100% - 24px)); }
+}
+
+.charts { padding-block: clamp(44px, 6vw, 80px); border-top: 3px solid var(--ink); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 26px; }
+.tabs button { padding: 10px 0 7px; font-weight: 600; font-size: 18px; color: var(--quiet); border-bottom: 4px solid transparent; }
+.tabs button:hover { color: var(--ink); }
+.tabs [aria-selected=true] { color: var(--ink); border-color: var(--season); }
+/* !important: tv.js sets height: 100% on this element. */
+.chart { margin-top: 14px; height: clamp(320px, 46vw, 540px) !important; border: 1px solid var(--rule); }
+/* TradingView nests its iframe in divs of its own. */
+.chart div, .chart iframe { display: block; width: 100% !important; height: 100% !important; }
+#chart-widget p { padding: 20px; color: var(--quiet); }
+
+.also { padding-bottom: clamp(56px, 7vw, 104px); }
+.also dl { margin-top: 26px; }
+.also dl > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 20px; border-top: 1px solid var(--rule); padding-block: 15px; }
+.also dt { font-weight: 700; }
+.also dd { color: var(--quiet); font-size: 16px; }
+.also dd.figure { font: 800 26px/1.2 var(--display); color: var(--ink); }
+.also dd.why { grid-column: 1 / -1; grid-row: 2; max-width: 40em; }
+@media (min-width: 900px) {
+    /* Same columns as the signals, so the numbers line up. */
+    .also dl > div { grid-template-columns: 19em 1fr 11em; gap: 36px; }
+    .also dd.why { grid-column: 2; grid-row: 1; }
+    .also dd.figure { grid-column: 3; }
+}
+
+footer { background: #211b45; color: #fff; padding-block: 44px 52px; font-size: 16px; }
+footer .wrap > * + * { margin-top: 14px; }
+footer p { max-width: 44em; }
+.links { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.links a { padding-block: 10px; }
+
+/* How it works, changelog and error pages */
+.title { padding-block: clamp(28px, 5vw, 72px) clamp(32px, 5vw, 64px); }
+.title h1 { font: 900 clamp(42px, 7vw, 88px)/1 var(--display); letter-spacing: -.025em; max-width: 12em; text-wrap: balance; }
+.title p { margin-top: 26px; font-size: clamp(18px, 1.7vw, 21px); line-height: 1.45; max-width: 36em; }
+.article { padding-block: clamp(40px, 5vw, 72px); }
+.article > h2 { margin-top: 64px; }
+.article > h2:first-child { margin-top: 0; }
+.article > p, .article > ul { margin-top: 14px; max-width: 42em; }
+.article > ul { padding-left: 1.2em; }
+.article li + li { margin-top: 10px; }
+.rule { display: grid; gap: 14px 56px; border-top: 1px solid var(--rule); padding-block: 26px 30px; }
+h2 + .rule { margin-top: 26px; }
+.rule p { max-width: 40em; }
+.rule p + p { margin-top: 10px; color: var(--quiet); }
+.rule .now { font-size: 16px; }
+.rule .now b { font-weight: 700; }
+.rule .now strong { display: block; font: 800 32px/1.2 var(--display); }
+.rule .track { height: 20px; margin-top: 16px; }
+.facts { margin-top: 22px; }
+.facts > div { border-top: 1px solid var(--rule); padding-block: 16px; }
+.facts dt { font-weight: 700; }
+.facts dd { max-width: 42em; color: var(--quiet); }
+@media (min-width: 900px) {
+    .rule { grid-template-columns: 17em 1fr; }
+    .facts > div { display: grid; grid-template-columns: 17em 1fr; gap: 56px; }
+}
+/* The Notion changelog brings its own dark styling. */
+.notion { background: #111827; }
+.notion p { padding-block: 14px; font-size: 15px; color: #d1d5db; }
+.notion iframe { display: block; width: 100%; height: 100vh; min-height: 640px; border: 0; }

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block field %}
+        <div class="title wrap">
+            <h1>Changelog</h1>
+            <p>Updates to our signals and the site. The December 2026 changes to how things are measured are explained in <a href="{{ url_for('methodology') }}#changes">How it works</a>.</p>
+        </div>
+{% endblock %}
+
+{% block content %}
+    <div class="notion">
+        <iframe class="wrap" src="https://v2-embednotion.com/151d661b1f558041abfcdacd2598d523" title="Changelog entries, hosted on Notion"></iframe>
+        <p class="wrap">Made with Embed Notion</p>
+    </div>
+{% endblock %}

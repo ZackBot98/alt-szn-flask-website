@@ -40,4 +40,4 @@ log/
 
 # Virtual Environment
 venv/
-ENV/ 
+ENV/

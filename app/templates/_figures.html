@@ -1,0 +1,17 @@
+{#- Number formatting shared by the pages. Missing values show as a dash. -#}
+{% macro num(value, fmt='%.1f', suffix='') -%}
+{%- if value is none -%}—{%- else -%}{{ fmt|format(value) }}{{ suffix }}{%- endif -%}
+{%- endmacro %}
+{#- A move too small for one decimal gets two: "+0.01%", never "+0.0%" or "−0.0%". -#}
+{% macro signed(value, digits=1) -%}
+{%- if value is not none and digits == 1 and 0.005 <= value|abs < 0.05 %}{% set digits = 2 %}{% endif -%}
+{%- if value is none -%}—{%- else -%}{% if value|abs >= 0.005 %}{{ '+' if value > 0 else '−' }}{% endif %}{{ ('%.' ~ digits ~ 'f')|format(value|abs) }}%{%- endif -%}
+{%- endmacro %}
+{% macro billions(value) -%}
+{%- if value is none -%}—{%- elif value >= 1e12 -%}${{ '%.2f'|format(value / 1e12) }}T{%- else -%}${{ '%.0f'|format(value / 1e9) }}B{%- endif -%}
+{%- endmacro %}
+{% macro signal_bar(row, target_at) -%}
+<div class="track{{ ' on' if row.met }}" style="--at: {{ target_at }}%">
+    {%- if row.bar is not none %}<i style="width: {{ row.bar }}%"></i>{% endif -%}
+</div>
+{%- endmacro %}
