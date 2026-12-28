@@ -1,4 +1,4 @@
-**Post:** 46 straight days of extreme fear in crypto. Buy signal? Not so fast. Not financial advice. #bitcoin #crypto #fearandgreed #altseason
+**Post:** 46 straight days of extreme fear in crypto. Buy signal? Not so fast. Not financial advice. #bitcoin #crypto #cryptok #fearandgreed #altseason
 
 **Post by:** today. The streak grows or ends every day, so the number goes stale fast.
 

@@ -1,4 +1,4 @@
-**Post:** Can a quantum computer steal your Bitcoin? Not today. But the clock is running. Not financial advice. #bitcoin #quantumcomputing #crypto #cryptonews
+**Post:** Can a quantum computer steal your Bitcoin? Not today. But the clock is running. Not financial advice. #bitcoin #crypto #cryptok #quantumcomputing
 
 **Sources**
 - NSA advisory, Dec 2: https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html

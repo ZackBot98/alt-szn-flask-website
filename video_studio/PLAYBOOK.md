@@ -27,7 +27,10 @@ If a much bigger story breaks, it wins over the table.
 6. Write `videos/<slug>/scenes.js`. Start it with `const VIDEO={look:'season',type:'<type from the table>',dark:['<scene>','<scene>']}`. The type sets the color, and `dark` lists the one or two scenes on navy. The last scene is always `end`, drawn with `endCard()`, and never dark, because the logo ending continues from it. Use the existing videos as models: `extreme-fear-streak` (data), `new-year-1000` (numbers), `quantum-bitcoin` (news), `two-guesses-left` (story), `atm-scam-save` (scam).
 7. `build.py preview <slug>` and **look at the sheet**. Fix overlaps, clipped text, empty scenes, and text or shapes too close in color to what is behind them. Preview exact moments with `build.py preview <slug> 3.2,14.5`.
 8. `build.py final <slug>`. Run it in the background; it takes one to two minutes. It adds the animated logo to the end by itself.
-9. Write `videos/<slug>/post.md`: caption with 3 to 5 hashtags (150 characters or fewer in total, hashtags included), sources with links, anything uncertain.
+9. Write `videos/<slug>/post.md`: a `**Post:**` line, sources with links, anything uncertain. The post line is the caption plus 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
+   - **Look up hashtags every day** (the owner asked for this): search the web for what is trending on TikTok now, in general and for crypto. Add a trending one only if the video is really about it. Most days none will fit, and that is fine: never use one just because it is popular.
+   - Fill the rest with big crypto tags (`#bitcoin`, `#crypto`, `#cryptok`) and one or two exactly on topic (`#scamalert`, `#storytime`, `#quantumcomputing`). Skip empty ones like `#fyp`.
+   - If the post line changes after the draft is in Buffer, `python3 buffer.py text <slug>` updates it.
 10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
 
 ## Facts
