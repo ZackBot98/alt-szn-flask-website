@@ -10,7 +10,7 @@ from app.scheduler import RefreshScheduler, next_pull_time, previous_pull_time, 
 PULLS = (14, 22)
 
 
-def coin(cid, change, volume=1e9, cap=1e9):
+def coin(cid, change, volume=1e9, cap=1e10):
     return {"id": cid, "symbol": cid[:4].upper(), "name": cid, "market_cap": cap,
             "total_volume": volume, "change_30d": change}
 
@@ -19,12 +19,11 @@ def raw_data(**overrides):
     """Raw source values shaped like app/sources.py output."""
     alts = [coin(f"alt{i}", -10.0, volume=2e8) for i in range(60)]
     values = {
-        "global": {"total_market_cap_usd": 2.0e12, "btc_dominance_pct": 50.0},
+        "global": {"btc_dominance_pct": 50.0},
         "eth_btc": 0.0345,
-        "btc_history": {"rsi_14d": 41.2, "roi_30d": -20.0},
-        "top_coins": [coin("bitcoin", -20.0, volume=3e10, cap=1e12), coin("tether", 0.0, volume=9e10)] + alts,
-        "pegged": {"ids": ["tether"], "market_cap_usd": 4.0e11,
-                   "stablecoin_market_cap_usd": 4.0e11, "tokenized_market_cap_usd": 0.0},
+        "btc_history": {"rsi_14d": 41.2},
+        "top_coins": [coin("bitcoin", -20.0, volume=3e10, cap=1e12), coin("tether", 0.0, volume=9e10, cap=4e11)] + alts,
+        "pegged": {"ids": ["tether"]},
         "fear_greed": {"value": 61, "classification": "Greed"},
     }
     values.update(overrides)
@@ -55,7 +54,7 @@ def test_index_renders_cached_data(make_app):
     resp = client.get("/")
     assert resp.status_code == 200
     body = resp.get_data(as_text=True)
-    assert "<strong>62.5%</strong>" in body  # BTC dominance excluding stablecoins: 1T / (2T - 0.4T)
+    assert "<strong>62.5%</strong>" in body  # BTC dominance excluding stablecoins: 1T / (1T + 0.6T)
     assert "Not yet." in body
     assert "One of our five signals is on." in body
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
@@ -205,7 +204,7 @@ def test_scheduler_retries_sooner_after_total_failure(tmp_path):
 
 def test_scheduler_waits_a_minute_then_backs_off_while_there_is_nothing_to_show(tmp_path, monkeypatch):
     monkeypatch.setattr("app.scheduler.next_pull_time", lambda now, hours: now + timedelta(hours=8))
-    cache = MarketDataCache({"global": lambda: None}, str(tmp_path / "snap.json"))
+    cache = MarketDataCache({"top_coins": lambda: None}, str(tmp_path / "snap.json"))
     scheduler = RefreshScheduler(cache, PULLS, retry_minutes=15)
     waits = [scheduler._tick(datetime.now(timezone.utc)) for _ in range(9)]
     assert waits[:3] == [timedelta(minutes=m) for m in (1, 2, 4)]
@@ -300,8 +299,8 @@ def test_client_returns_none_on_error_and_respects_budget():
 
 @pytest.mark.parametrize("lost, sentence", [
     ({}, None),
-    ({"fear_greed": None}, "1 of the signals has no data right now, so it counts as off."),
-    ({"pegged": None}, "3 of the signals have no data right now, so they count as off."),
+    ({"fear_greed": None}, "1 of the signals has no data right now, so it counts as off until the next update."),
+    ({"pegged": None}, "3 of the signals have no data right now, so they count as off until the next update."),
 ])
 def test_page_says_when_signals_have_no_data(make_app, lost, sentence):
     body = make_app(good_fetchers(**lost)).test_client().get("/").get_data(as_text=True)

@@ -5,7 +5,7 @@ Each source returns a small JSON-serialisable value, or None when it could
 not be fetched (the cache then keeps that source's previous value). The
 indicators themselves are derived from these in app/indicators.py.
 
-A full refresh costs 7 CoinGecko calls (it was ~75 when volume was summed
+A full refresh costs 10 CoinGecko calls (it was ~75 when volume was summed
 over every listed coin).
 """
 
@@ -16,15 +16,14 @@ import logging
 import requests
 
 from .coingecko import CoinGeckoClient
-from .indicators import price_change_over, wilder_rsi
+from .indicators import wilder_rsi
 
 logger = logging.getLogger(__name__)
 
-# Coins ranked by market cap that the indicators look at: the top 50
-# altcoins for breadth and the top 250 coins for volume share. Below that,
-# CoinGecko's reported volume is dominated by thinly traded and wash-traded
-# tokens.
-TOP_COINS = 250
+# Market caps are added up over the 1,000 largest coins (4 pages of 250).
+# Everything below that is worth less than 1% of the altcoin total.
+COIN_PAGES = 4
+PAGE_SIZE = 250
 
 
 class MarketSources:
@@ -47,13 +46,16 @@ class MarketSources:
         }
 
     def global_market(self):
+        """
+        Bitcoin dominance as CoinGecko publishes it, shown for comparison only.
+
+        CoinGecko's market total is not used: in December 2026 it was $60-90B
+        smaller than the sum of its own coins and drifted by $30B within hours,
+        which put 2 to 4 points on Bitcoin dominance.
+        """
         data = self.client.get("global")
         try:
-            market = data["data"]
-            return {
-                "total_market_cap_usd": float(market["total_market_cap"]["usd"]),
-                "btc_dominance_pct": float(market["market_cap_percentage"]["btc"]),
-            }
+            return {"btc_dominance_pct": float(data["data"]["market_cap_percentage"]["btc"])}
         except (TypeError, KeyError, ValueError):
             return None
 
@@ -65,84 +67,67 @@ class MarketSources:
             return None
 
     def btc_history(self):
-        """Daily RSI(14) and 30-day return, both from one year of daily closes."""
+        """Daily RSI(14) from one year of daily closes."""
         data = self.client.get("coins/bitcoin/market_chart", {
             "vs_currency": "usd", "days": "365", "interval": "daily",
         })
         try:
-            prices = [(int(t), float(p)) for t, p in data["prices"]]
+            rsi = wilder_rsi([float(p) for _, p in data["prices"]])
         except (TypeError, KeyError, ValueError):
             return None
-        rsi = wilder_rsi([p for _, p in prices])
-        roi = price_change_over(prices, days=30)
-        if rsi is None and roi is None:
-            return None
-        return {"rsi_14d": rsi, "roi_30d": roi}
+        return None if rsi is None else {"rsi_14d": rsi}
 
     def top_coins(self):
-        data = self.client.get("coins/markets", {
-            "vs_currency": "usd",
-            "order": "market_cap_desc",
-            "per_page": TOP_COINS,
-            "page": 1,
-            "price_change_percentage": "30d",
-        })
-        if not isinstance(data, list):
+        """The largest coins by market cap, largest first."""
+        coins: dict[str, dict] = {}
+        for page in range(1, COIN_PAGES + 1):
+            data = self.client.get("coins/markets", {
+                "vs_currency": "usd",
+                "order": "market_cap_desc",
+                "per_page": PAGE_SIZE,
+                "page": page,
+                "price_change_percentage": "30d",
+            })
+            if not isinstance(data, list):
+                return None  # a missing page would skew every share
+            for c in data:
+                # A coin that changes rank between two calls can be on both pages.
+                if c.get("id") and c["id"] not in coins:
+                    coins[c["id"]] = {
+                        "id": c["id"],
+                        "symbol": (c.get("symbol") or "").upper(),
+                        "name": c.get("name"),
+                        "market_cap": c.get("market_cap"),
+                        "total_volume": c.get("total_volume"),
+                        # USD change. CoinGecko returns the USD figure here even when
+                        # vs_currency=btc, so performance vs BTC is computed explicitly.
+                        "change_30d": c.get("price_change_percentage_30d_in_currency"),
+                    }
+            if len(data) < PAGE_SIZE:
+                break
+        if "bitcoin" not in coins:
             return None
-        coins = [{
-            "id": c.get("id"),
-            "symbol": (c.get("symbol") or "").upper(),
-            "name": c.get("name"),
-            "market_cap": c.get("market_cap"),
-            "total_volume": c.get("total_volume"),
-            # USD change. CoinGecko returns the USD figure here even when
-            # vs_currency=btc, so performance vs BTC is computed explicitly.
-            "change_30d": c.get("price_change_percentage_30d_in_currency"),
-        } for c in data if c.get("id")]
-        if not any(c["id"] == "bitcoin" for c in coins):
-            return None
-        return coins
+        return list(coins.values())
 
     def pegged_assets(self):
         """
-        Stablecoins and tokenized real-world assets (gold, treasuries, funds,
-        loans). They sit in CoinGecko's market totals but are not altcoins, so
+        Ids of stablecoins and tokenized real-world assets (gold, treasuries,
+        funds, loans). They are listed among the coins but are not altcoins, so
         they are left out of dominance, breadth and volume.
         """
         ids: set[str] = set()
-        caps: dict[str, float] = {}
-        stable_cap = tokenized_cap = 0.0
         for category, max_pages in (("stablecoins", 5), ("tokenized-products", 1)):
             for page in range(1, max_pages + 1):
                 data = self.client.get("coins/markets", {
-                    "vs_currency": "usd", "category": category, "per_page": 250,
+                    "vs_currency": "usd", "category": category, "per_page": PAGE_SIZE,
                     "page": page, "order": "market_cap_desc",
                 })
                 if not isinstance(data, list):
                     return None  # an incomplete list would skew every share
-                for coin in data:
-                    coin_id = coin.get("id")
-                    if not coin_id:
-                        continue
-                    ids.add(coin_id)
-                    # Only ranked coins count toward CoinGecko's global total.
-                    if coin.get("market_cap_rank") and coin_id not in caps:
-                        cap = float(coin.get("market_cap") or 0)
-                        caps[coin_id] = cap
-                        if category == "stablecoins":
-                            stable_cap += cap
-                        else:
-                            tokenized_cap += cap
-                if len(data) < 250:
+                ids.update(coin["id"] for coin in data if coin.get("id"))
+                if len(data) < PAGE_SIZE:
                     break
-        if not ids:
-            return None
-        return {
-            "ids": sorted(ids),
-            "market_cap_usd": sum(caps.values()),
-            "stablecoin_market_cap_usd": stable_cap,
-            "tokenized_market_cap_usd": tokenized_cap,
-        }
+        return {"ids": sorted(ids)} if ids else None
 
     def fear_greed(self):
         try:

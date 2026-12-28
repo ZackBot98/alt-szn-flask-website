@@ -19,20 +19,20 @@ All values are derived in `app/indicators.py`, and every condition and threshold
 
 ### Alt season conditions
 
-The headline says "Alt Season Likely" only when all five are met.
+The dashboard answers "Yes." only when all five are on.
 
 | Condition | Target | How it is measured |
 | --- | --- | --- |
-| Bitcoin dominance | < 45% | BTC market cap / crypto market (excl. stablecoins and tokenized assets). Past alt seasons peaked with BTC dominance around 33-42% at a time when stablecoins were 1-6% of the market; including today's ~16% stablecoin share would make dominance look ~10 points lower than it is. The standard figure (incl. stablecoins) is shown alongside. |
+| Bitcoin dominance | < 45% | BTC market cap / (BTC + altcoin market caps), added up over the 1,000 largest coins, excl. stablecoins and tokenized assets. Past alt seasons peaked with BTC dominance around 33-42% at a time when stablecoins were 1-6% of the market; including today's ~18% share of stablecoins and tokenized assets would make dominance look ~12 points lower than it is. The standard figure (incl. stablecoins) is shown alongside. |
 | ETH/BTC | > 0.07 | CoinGecko ETH price in BTC. |
-| Top 50 alts beating BTC (30d) | >= 75% | Share of the 50 largest altcoins (excl. stablecoins and tokenized assets) whose 30-day return beat Bitcoin's, as `(1 + alt) / (1 + btc) - 1 > 0`. This is the breadth measure behind the common "altcoin season index" (75%), on a 30-day window because CoinGecko does not offer 90-day changes. |
-| Altcoin share of volume (24h) | > 60% | Altcoin volume / (Bitcoin + altcoin volume) over the top 250 coins by market cap, excluding stablecoins and tokenized assets. |
+| Altcoins beating Bitcoin | >= 75% | Share of the 50 largest altcoins (excl. stablecoins and tokenized assets) whose 30-day return beat Bitcoin's, as `(1 + alt) / (1 + btc) - 1 > 0`. This is the breadth measure behind the common "altcoin season index" (75%), on a 30-day window because CoinGecko does not offer 90-day changes. |
+| Altcoin trading | > 60% | Altcoin volume / (Bitcoin + altcoin volume) over the top 250 coins by market cap, excluding stablecoins and tokenized assets. Not reported while CoinGecko shows Bitcoin volume under 0.5% of its market cap: that is bad data (seen on 3 days in 2026) and would read as ~98%. |
 | Fear & Greed | > 65 | alternative.me Fear & Greed Index. |
 
 ### Context (not conditions)
 
 - **Bitcoin 30-day change** (USD). A falling Bitcoin is consistent with rotation into alts but also with a market-wide sell-off, so it is shown, not scored.
-- **Bitcoin RSI (14-day)**: the standard RSI with Wilder's smoothing on daily closes over one year of data (matches TradingView).
+- **Bitcoin RSI (14-day)**: the standard RSI with Wilder's smoothing on daily closes over one year of data (the same formula as TradingView).
 - **Median top-10 alt vs BTC (30d)**, **altcoin market cap** and **altcoin dominance**, all excluding stablecoins and tokenized assets.
 
 ### Changes in this methodology (December 2026)
@@ -42,14 +42,15 @@ The headline says "Alt Season Likely" only when all five are met.
 | "Top 10 alts vs BTC": average 30-day change from CoinGecko with `vs_currency=btc` | CoinGecko returns the **USD** change in that field even for `vs_currency=btc` (Bitcoin shows -28% "vs BTC"), so the indicator measured USD performance. On 17 Dec 2026 it read -14.5% while the top alts had actually gained ~+13% against BTC. An average is also skewed by a single outlier, and the set included a tokenized loan fund. | Breadth of the top 50 alts vs BTC, computed explicitly, plus the median of the top 10 as context. |
 | Bitcoin RSI "(14-day)" | Computed on 4-hour candles (CoinGecko's OHLC granularity for 14 days) with a non-standard EMA, so it was a ~2-day RSI: it read 57 "Neutral" when the daily RSI was 34. | Daily closes, Wilder's smoothing. |
 | Bitcoin dominance, altcoin market cap and dominance included stablecoins | Stablecoins (~16% of the market) counted as altcoins: altcoin market cap was overstated by ~$300B and BTC dominance understated by ~10 points versus its historical thresholds. | Stablecoins and tokenized assets excluded; the standard BTC dominance is shown alongside. |
+| Bitcoin dominance and the altcoin total were derived from CoinGecko's `global` market total | That total is smaller than the sum of CoinGecko's own coins (by $60-90B on 28 Dec 2026) and moved by $30B within hours while the coins did not. Dominance read 2-4 points too high (67.0% instead of 64.5%). | Market caps are added up over the 1,000 largest coins, all from one list. |
 | Condition "BTC monthly ROI < 0%" | Does not separate rotation from a crash, and the Fear & Greed Index is largely driven by Bitcoin's own momentum, so "BTC down" and "greed > 65" rarely hold together, making the all-conditions headline almost unreachable. | Shown as context only. |
-| Altcoin volume summed over every listed coin (~17,000, 68 API calls) | The long tail of thinly and wash-traded tokens added ~5 points to the share. | Top 250 coins: one API call. |
+| Altcoin volume summed over every listed coin (~17,000, 68 API calls) | The long tail of thinly and wash-traded tokens added ~5 points to the share. | Top 250 coins only. |
 | Missing data shown as 0 | A failed fetch displayed e.g. "0.00%" and could count toward or against a condition. | Shown as "—", condition counted as not met, and values that could not be refreshed are marked "stale". |
 
 ## How data is refreshed
 
 - A background thread in the web process pulls every source at **14:00 and 22:00 UTC** (`PULL_TIMES_UTC`), and once at startup if the last scheduled pull was missed. Page requests never call CoinGecko.
-- A refresh costs **7 CoinGecko calls** and takes a few seconds: `global`, `simple/price` (ETH/BTC), `coins/bitcoin/market_chart` (365 daily closes), `coins/markets` (top 250), and the `stablecoins` (2 pages) and `tokenized-products` categories. Two pulls a day is ~420 calls a month, so hourly pulls (~5,000) would also fit the Demo plan's 10,000.
+- A refresh costs **10 CoinGecko calls** and takes a few seconds: `global` (the published dominance, for comparison), `simple/price` (ETH/BTC), `coins/bitcoin/market_chart` (365 daily closes), `coins/markets` (top 1,000, 4 pages), and the `stablecoins` (2 pages) and `tokenized-products` categories. Two pulls a day is ~600 calls a month, so hourly pulls (~7,200) would also fit the Demo plan's 10,000.
 - A refresh builds a new snapshot and swaps it in, so visitors never see a cleared or half-updated cache. A source that fails keeps its previous value and is marked stale once it is older than the longest gap between pulls plus an hour. A source that fails is retried on its own after 15 minutes, then 30, then hourly; until there is something to show, the first retry comes after a minute.
 - The last snapshot is written to `CACHE_SNAPSHOT_PATH`, so a restarted worker serves it immediately. Until the first refresh after a deploy finishes, `/` returns a "loading" page with HTTP 503.
 

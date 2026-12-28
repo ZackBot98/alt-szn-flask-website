@@ -2,7 +2,7 @@
 {% from "_figures.html" import num, signed, billions, signal_bar %}
 {% set explain = {
     "btc_dominance": {
-        "what": "Bitcoin’s market cap as a share of the whole crypto market, with stablecoins and tokenized assets (such as tokenized gold, funds and loans) left out of the total. Those assets track the dollar or another asset, so they never rotate into altcoins, and counting them would pull Bitcoin’s share down without anything changing hands.",
+        "what": "Bitcoin’s market cap as a share of Bitcoin and all altcoins together, added up over the 1,000 largest coins. Stablecoins and tokenized assets (such as tokenized gold, funds and loans) are left out. Those assets track the dollar or another asset, so they never rotate into altcoins, and counting them would pull Bitcoin’s share down without anything changing hands.",
         "why": "Money moving from Bitcoin into altcoins lowers Bitcoin’s share of the market.",
     },
     "eth_btc": {
@@ -15,7 +15,7 @@
     },
     "alt_volume_share": {
         "what": "Altcoins’ share of 24-hour trading volume among the 250 largest coins: altcoin volume ÷ (altcoin volume + Bitcoin volume). Stablecoins and tokenized assets are left out.",
-        "why": "Volume shows where traders are active. Coins outside the top 250 are left out because thinly traded tokens often report unreliable or wash-traded volume.",
+        "why": "Volume shows where traders are active. Coins outside the top 250 are left out because thinly traded tokens often report unreliable or wash-traded volume. CoinGecko sometimes reports almost no Bitcoin volume for a few hours. We don’t use those readings, because they would make altcoins look like nearly all trading.",
     },
     "fear_greed": {
         "what": "alternative.me’s Crypto Fear & Greed Index, from 0 (extreme fear) to 100 (extreme greed). It combines measures such as volatility, momentum, social media activity and Bitcoin dominance.",
@@ -76,11 +76,11 @@
             </div>
             <div>
                 <dt>Altcoin market cap and share: {{ billions(v.altcoin_market_cap) }}, {{ num(v.altcoin_dominance, suffix='%') }}</dt>
-                <dd>The crypto market minus Bitcoin, stablecoins and tokenized assets.</dd>
+                <dd>The market caps of the altcoins among the 1,000 largest coins, added up, without stablecoins and tokenized assets. Everything smaller adds less than 1%.</dd>
             </div>
             <div>
                 <dt>Standard Bitcoin dominance: {{ num(v.btc_dominance_standard, suffix='%') }}</dt>
-                <dd>The figure most charts show, with stablecoins counted in the total. The TradingView charts on the dashboard use this definition.</dd>
+                <dd>As published by CoinGecko, with stablecoins counted in the total. The TradingView charts on the dashboard count them too.</dd>
             </div>
             <div>
                 <dt>Stablecoins and tokenized assets: {{ num(v.pegged_share, suffix='%') }} of the market</dt>
@@ -104,6 +104,7 @@
             <li><strong>Altcoins against Bitcoin are now measured in bitcoin.</strong> CoinGecko’s 30-day change field is in US dollars even when BTC is requested, so the old “top 10 alts vs BTC” figure measured dollar performance. It is replaced by breadth across the top {{ breadth_coins }} altcoins.</li>
             <li><strong>Bitcoin RSI uses daily closes and Wilder’s smoothing.</strong> It was computed on 4-hour candles, which made it roughly a 2-day RSI.</li>
             <li><strong>Stablecoins and tokenized assets are no longer counted as altcoins</strong> in Bitcoin dominance and the altcoin market cap.</li>
+            <li><strong>Market sizes are added up coin by coin.</strong> They were based on CoinGecko’s total for the whole market, which turned out to be smaller than the sum of its own coins. That made Bitcoin dominance read 2 to 4 points too high.</li>
             <li><strong>Bitcoin’s 30-day change moved from a signal to context,</strong> because it can’t tell a rotation into altcoins from a crash.</li>
             <li><strong>Altcoin volume share covers the top 250 coins</strong> instead of every listed coin, which leaves out unreliable long-tail volume.</li>
             <li><strong>Missing data shows as — and counts as off,</strong> instead of showing 0.</li>

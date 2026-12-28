@@ -45,8 +45,8 @@ def load_config() -> dict:
         # Public address of the site, used for canonical links, the sitemap and
         # share previews. Search engines and social sites only see this host.
         "SITE_URL": (os.getenv("SITE_URL") or "https://www.thealtsignal.com").strip().rstrip("/"),
-        # Scheduled pulls (UTC hours). A refresh costs 7 CoinGecko calls, so even
-        # hourly pulls (~5,000 calls/month) fit the Demo plan.
+        # Scheduled pulls (UTC hours). A refresh costs 10 CoinGecko calls, so even
+        # hourly pulls (~7,200 calls/month) fit the Demo plan.
         "PULL_TIMES_UTC": pull_times,
         # Data is stale once it is older than the longest gap between pulls
         # plus an hour's grace (17h for 14:00/22:00: the 22:00 data is
