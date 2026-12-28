@@ -1,6 +1,6 @@
 # Daily video playbook
 
-One short vertical video a day for the thealtsignal TikTok. You make a **draft for the owner to review and post**. Never post anywhere yourself.
+One short vertical video a day for the thealtsignal TikTok. The owner asked on 2026-12-28 for new videos to **post automatically**. Nobody checks them first, so the checks below are the only ones. A video with anything you could not confirm stays a draft.
 
 ## The template is fixed
 The owner approved one look and wants every video to match it: the colors, fonts, captions, blocks, block people and logo ending in `season.js` and `brand/`. **Do not deviate from it.** The topic, the words and which charts or props you use change every day; the look does not.
@@ -20,17 +20,18 @@ If a much bigger story breaks, it wins over the table.
 
 ## Steps
 1. `./setup.sh` (about a minute the first time).
-2. Read `topics.md`. Do not repeat a topic from the last 30 days unless there is real news.
+2. Read `topics.md` and run `python3 buffer.py status`, which lists what was posted and what is coming. Do not repeat a topic from either in 30 days unless there is real news. If a post there shows ERROR, tell the owner.
 3. `.cache/venv/bin/python pull_data.py` (1 to 5 minutes, so run it in the background), then search the news. Pick one topic.
 4. Verify every fact (rules below). Write `videos/<slug>/script.txt`, plus `data.json` if numbers are charted.
 5. `.cache/venv/bin/python build.py voice <slug>`, then `build.py check <slug>`. Aim for 30 to 45 seconds; the logo ending adds 3.5. Give the last line a gap of .55, because the logo follows it. Every number and name must be heard correctly; if not, reword the line or its `{shown=spoken}` text (write ATM, not A T M).
 6. Write `videos/<slug>/scenes.js`. Start it with `const VIDEO={look:'season',type:'<type from the table>',dark:['<scene>','<scene>']}`. The type sets the color, and `dark` lists the one or two scenes on navy. The last scene is always `end`, drawn with `endCard()`, and never dark, because the logo ending continues from it. Use the existing videos as models: `extreme-fear-streak` (data), `new-year-1000` (numbers), `quantum-bitcoin` (news), `two-guesses-left` (story), `atm-scam-save` (scam).
 7. `build.py preview <slug>` and **look at the sheet**. Fix overlaps, clipped text, empty scenes, and text or shapes too close in color to what is behind them. Preview exact moments with `build.py preview <slug> 3.2,14.5`.
 8. `build.py final <slug>`. Run it in the background; it takes one to two minutes. It adds the animated logo to the end by itself.
-9. Write `videos/<slug>/post.md`: a `**Post:**` line, sources with links, anything uncertain. The post line is the caption plus 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
+9. Write `videos/<slug>/post.md`: a `**Post:**` line, sources with links, and a `**Check before posting:**` line for anything you could not confirm. That line keeps the video a draft, so leave it out only when nothing is open. The post line is the caption plus 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
    - **Look up hashtags every day** (the owner asked for this): search the web for what is trending on TikTok now, in general and for crypto. Add a trending one only if the video is really about it. Most days none will fit, and that is fine: never use one just because it is popular.
    - Fill the rest with big crypto tags (`#bitcoin`, `#crypto`, `#cryptok`) and one or two exactly on topic (`#scamalert`, `#storytime`, `#quantumcomputing`). Skip empty ones like `#fyp`.
    - If the post line changes after the draft is in Buffer, `python3 buffer.py text <slug>` updates it.
+   - **Read it all once more as a stranger would**, script against sources: every number, name, date and "first" or "record". Fix or cut what you cannot back up. Write the open-question line if a news, story or scam fact rests on one outlet (CoinGecko, Alternative.me or an official source is enough for its own figures), if sources disagree on the main number, if you saw only a search summary that does not state the fact outright, or if the video says a named person or company did something wrong that no court or agency has confirmed.
 10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
 
 ## Facts
@@ -60,6 +61,9 @@ If a much bigger story breaks, it wins over the table.
 - Keep content inside x 80 to 952 and y 180 to 1345. TikTok's buttons cover the rest.
 
 ## Deliver
-First run `python3 buffer.py draft <slug>` once. It saves the video in the owner's Buffer as a TikTok **draft** with the post text and TikTok's AI-generated label. Tell the owner it is there, or pass on exactly what it said if it failed; a failure here never stops the delivery below. Do not schedule, queue or publish anything in Buffer, by any other route either: only the owner approves a post.
+1. `python3 buffer.py draft <slug>` once. It saves the video in the owner's Buffer as a TikTok draft with the post text and TikTok's AI-generated label.
+2. `python3 buffer.py schedule <slug>` once. It lets the draft post by itself today at 6:30pm Eastern, or 4:30pm if something else posts around then. It leaves the video a draft if `post.md` has an open question or no time is left today. Never remove an open question just to get a video scheduled, and never post, queue or schedule in Buffer in any other way.
+3. Touch only today's video in Buffer. The owner's other posts, and anything they moved, edited or deleted, stay as they are.
+4. Send the owner `out/<slug>/<slug>.mp4` in two or three lines: what it is, **when it posts or why it is waiting for them**, and the source links. If it is waiting, include the post text. A Buffer failure never stops this: pass on exactly what it said.
 
-Send the owner `out/<slug>/<slug>.mp4` with a two-line message: what it is, and anything to check before posting. Include the post text ready to paste. If something blocks you, say exactly what, and never send a video that failed a check.
+If something blocks you, say exactly what. Never schedule or send a video that failed a check.
