@@ -90,7 +90,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env            # add your CoinGecko Demo API key
 python wsgi.py                  # http://localhost:8000
-# or, as on Render:
+# or with gunicorn, as on Render:
 gunicorn -c gunicorn.conf.py wsgi:app
 python -m pytest tests -q
 ```
@@ -106,7 +106,7 @@ Type is Besley and Libre Franklin (both OFL), served from `app/static/fonts/`. `
 `render.yaml` defines one web service (`altsignal-web`, Python 3.12, Starter plan):
 
 - **Build**: `pip install -r requirements.txt`
-- **Start**: `gunicorn -c gunicorn.conf.py wsgi:app`. Deliberately **one worker** with threads: the cache and its refresher live in the worker, and a second worker would double CoinGecko usage.
+- **Start**: `env GUNICORN_CMD_ARGS= gunicorn -c gunicorn.conf.py --access-logfile - wsgi:app`. `GUNICORN_CMD_ARGS` is cleared because Render uses it to add `--preload`, which loads the data in a process that never serves visitors, so the site stays on its loading page. Deliberately **one worker** with threads: the cache and its refresher live in the worker, and a second worker would double CoinGecko usage.
 - **Health check**: `/healthz` always returns 200 while the app is serving and reports the data state (`ok`, `stale`, `warming_up`) in its body, so a CoinGecko outage does not block a deploy.
 - **Plan**: Starter, not Free. A free instance sleeps after 15 idle minutes, so scheduled pulls would not run and each wake-up would cost a full refresh.
 
