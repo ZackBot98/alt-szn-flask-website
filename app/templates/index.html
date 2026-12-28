@@ -32,7 +32,7 @@
                 Updated {{ refreshed_at|day }} at {{ refreshed_at.strftime('%H:%M') }} UTC.
                 {% if refreshing %}Fetching new figures now.{% else %}Next update at {{ next_pull.strftime('%H:%M') }}.{% endif %}
                 {% set missing = conditions|selectattr("met", "none")|list|length %}
-                {% if missing %}{{ missing }} of the signals {{ "has" if missing == 1 else "have" }} no data right now, so {{ "it counts" if missing == 1 else "they count" }} as off. We’ll try again within the hour.{% endif %}
+                {% if missing %}{{ missing }} of the signals {{ "has" if missing == 1 else "have" }} no data right now, so {{ "it counts" if missing == 1 else "they count" }} as off until the next update.{% endif %}
                 {% if stale_sources %}Some sources didn’t answer last time, so figures marked “old” may be out of date.{% endif %}
             </p>
         </div>
@@ -71,7 +71,7 @@
             </details>
         </figure>
         {% else %}
-        <p class="wrap nodata">The coin-by-coin comparison isn’t available right now. We’ll try again within the hour.</p>
+        <p class="wrap nodata">The coin-by-coin comparison isn’t available until the next update.</p>
         {% endif %}
 {% endblock %}
 
@@ -149,7 +149,7 @@
             </div>
             <div>
                 <dt>Bitcoin dominance, as usually quoted</dt>
-                <dd class="why">Lower than ours because it counts stablecoins as part of the market.</dd>
+                <dd class="why">CoinGecko’s figure. It’s lower than ours because it counts stablecoins as part of the market.</dd>
                 <dd class="figure">{{ num(v.btc_dominance_standard, '%.1f', '%') }}</dd>
             </div>
             <div>

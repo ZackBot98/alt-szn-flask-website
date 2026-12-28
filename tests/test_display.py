@@ -2,8 +2,10 @@
 
 import os
 import re
+from pathlib import Path
 
 import pytest
+from jinja2 import Environment, FileSystemLoader
 
 from app import display
 from app.indicators import CONDITIONS
@@ -77,6 +79,14 @@ def test_skyline_one_sided_and_empty_markets():
     assert display.skyline(coins(5, 10))["down"] == 0.0
     assert display.skyline(coins(0, 0))["beat"] == 0
     assert display.skyline(None) is None
+
+
+def test_signed_numbers_never_round_to_a_signed_zero():
+    env = Environment(loader=FileSystemLoader(Path(__file__).parent.parent / "app" / "templates"))
+    signed = env.get_template("_figures.html").module.signed
+    shown = {v: str(signed(v)) for v in (12.34, 0.05, 0.012, -0.03, 0.001, 0.0, -18.36, None)}
+    assert shown == {12.34: "+12.3%", 0.05: "+0.1%", 0.012: "+0.01%", -0.03: "−0.03%",
+                     0.001: "0.0%", 0.0: "0.0%", -18.36: "−18.4%", None: "—"}
 
 
 def test_stylesheet_files_exist():

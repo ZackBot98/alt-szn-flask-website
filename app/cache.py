@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 # Bump when the shape of `data` changes, so an old snapshot on disk is not
 # served as if it were current.
-SNAPSHOT_VERSION = 2
+SNAPSHOT_VERSION = 3
 
 
 @dataclass(frozen=True)
@@ -35,7 +35,7 @@ class Snapshot:
 
     @property
     def ready(self) -> bool:
-        return bool(self.data.get("global"))
+        return bool(self.data.get("top_coins"))
 
     @property
     def changed_at(self) -> datetime | None:
