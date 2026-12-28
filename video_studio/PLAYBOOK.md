@@ -57,4 +57,6 @@ If a much bigger story breaks, it wins over the table.
 - Keep content inside x 80 to 952 and y 180 to 1345. TikTok's buttons cover the rest.
 
 ## Deliver
+First run `python3 buffer.py draft <slug>` once. It saves the video in the owner's Buffer as a TikTok **draft** with the post text and TikTok's AI-generated label. Tell the owner it is there, or pass on exactly what it said if it failed; a failure here never stops the delivery below. Do not schedule, queue or publish anything in Buffer, by any other route either: only the owner approves a post.
+
 Send the owner `out/<slug>/<slug>.mp4` with a two-line message: what it is, and anything to check before posting. Include the post text ready to paste. If something blocks you, say exactly what, and never send a video that failed a check.
