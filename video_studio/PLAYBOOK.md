@@ -34,6 +34,20 @@ If a much bigger story breaks, it wins over the table.
    - **Read it all once more as a stranger would**, script against sources: every number, name, date and "first" or "record". Fix or cut what you cannot back up. Write the open-question line if a news, story or scam fact rests on one outlet (CoinGecko, Alternative.me or an official source is enough for its own figures), if sources disagree on the main number, if you saw only a search summary that does not state the fact outright, or if the video says a named person or company did something wrong that no court or agency has confirmed.
 10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
 
+## Where to look
+Start from these; the environment allows them (tested 2026-12-28). `curl -sSL <url>` works. A web search covers the rest and finds the second outlet.
+
+| Source | What opens |
+|---|---|
+| Decrypt `https://decrypt.co/feed` · The Block `https://www.theblock.co/rss.xml` · Bitcoin Magazine `https://bitcoinmagazine.com/feed` | Headlines and the full articles |
+| FBI warnings `https://www.ic3.gov/PSA` | The list and the full warnings |
+| CoinDesk `https://www.coindesk.com/arc/outboundfeeds/rss/` | Headlines and one-line summaries only |
+| Justice Department `https://www.justice.gov/news/rss?type=press_release` · SEC `https://www.sec.gov/news/pressreleases.rss` | Headlines and short official summaries only |
+
+- Read the full article behind the main fact, not just a summary of it. Two outlets that copy the same report count as one.
+- Court cases from the Justice Department make good true stories and scam alerts. Say "charged" until there is a conviction, and leave private people unnamed.
+- If a site refuses automated readers (the FTC does), use another source. Never try to get around it.
+
 ## Facts
 - **Videos must agree with thealtsignal.com.** For the alt season verdict, the five signals, Bitcoin dominance, the altcoin total and how many altcoins beat Bitcoin, quote `site` in `out/today.json` exactly as shown there, dated with its `updated`. It is what the website shows right now; `signals` is the same measurement made this minute. If `site` is empty, use `signals`.
 - The website leaves out stablecoins and tokenized assets, so its Bitcoin dominance is about 10 points higher than the one most news quotes. Never mix the two. If a story needs the usual figure, say "counting stablecoins".
