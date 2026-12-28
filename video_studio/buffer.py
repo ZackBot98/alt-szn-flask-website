@@ -12,6 +12,7 @@ import base64, json, os, re, sys, urllib.error, urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 R = os.path.dirname(os.path.abspath(__file__))
+ACCOUNT = 'thealtsignal1'  # the TikTok these videos are for; any other account in the owner's Buffer is left alone
 NY = ZoneInfo('America/New_York')
 SLOTS = ((18, 30), (16, 30))  # both before the Fear & Greed index changes at midnight UTC
 NOTICE, SPACING = timedelta(minutes=45), timedelta(minutes=90)  # time for the owner to step in; gap between two posts
@@ -31,11 +32,10 @@ def ask(query, **variables):
     return d['data']
 
 def tiktok():
-    """The connected TikTok account and its organization. Stops if there isn't exactly one."""
+    """thealtsignal's TikTok account and its organization. Stops if it isn't connected."""
     found = [(o['id'], c) for o in ask('{account{organizations{id}}}')['account']['organizations']
-             for c in ask('query($o:OrganizationId!){channels(input:{organizationId:$o}){id name service isDisconnected isLocked}}', o=o['id'])['channels'] if c['service'] == 'tiktok']
-    if not found: sys.exit('TikTok is not connected to Buffer yet. The owner needs to add it in Buffer under Channels.')
-    if len(found) > 1: sys.exit('More than one TikTok account is connected: ' + ', '.join(c['name'] for _, c in found))
+             for c in ask('query($o:OrganizationId!){channels(input:{organizationId:$o}){id name service isDisconnected isLocked}}', o=o['id'])['channels'] if c['service'] == 'tiktok' and c['name'] == ACCOUNT]
+    if not found: sys.exit(f'The TikTok account {ACCOUNT} is not connected to Buffer. The owner needs to add it in Buffer under Channels, or say if it was renamed.')
     org, channel = found[0]
     if channel['isDisconnected'] or channel['isLocked']: sys.exit(f"Buffer has lost its link to TikTok ({channel['name']}). The owner needs to reconnect it in Buffer.")
     return org, channel
