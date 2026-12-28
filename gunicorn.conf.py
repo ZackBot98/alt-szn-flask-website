@@ -15,9 +15,8 @@ workers = 1
 worker_class = "gthread"
 threads = int(os.getenv("GUNICORN_THREADS", "8"))
 
-# Not preloaded: the refresher thread must start inside the worker (threads
-# do not survive fork). No max_requests recycling, which would restart the
-# worker and drop its in-memory state.
+# Not preloaded: there is one worker, so nothing to share. No max_requests
+# recycling, which would restart the worker and drop its in-memory state.
 preload_app = False
 
 timeout = int(os.getenv("GUNICORN_TIMEOUT", "30"))

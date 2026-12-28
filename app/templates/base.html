@@ -1,11 +1,12 @@
 {#- Page frame. Pages set the `field` block (the coloured area at the top, which
-    also holds the masthead) and the `content` block below it. -#}
+    runs on from the masthead) and the `content` block below it. -#}
 <!DOCTYPE html>
 <html lang="en" style="--season: {{ season_color }}; --season-dark: {{ season_color_dark }}">
 <head>
 {% include "_head.html" %}
 </head>
 <body>
+    <a class="skip" href="#main">Skip to the page</a>
     <div class="field">
         {% block notice %}{% endblock %}
         <header class="masthead wrap">
@@ -16,9 +17,13 @@
                 <a href="https://t.me/TheAltSignalAlerts" rel="noopener">Telegram</a>
             </nav>
         </header>
-        {% block field %}{% endblock %}
     </div>
+    <main id="main">
+        <div class="field">
+        {% block field %}{% endblock %}
+        </div>
     {% block content %}{% endblock %}
+    </main>
     <footer>
         <div class="wrap">
             <p class="wordmark">The Alt Signal</p>

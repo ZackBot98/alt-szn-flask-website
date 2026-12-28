@@ -112,6 +112,19 @@ def test_evaluate_and_alt_season():
     assert not is_alt_season(rows)
 
 
+@pytest.mark.parametrize("key, value, shown", [
+    ("btc_dominance", 44.96, "44.96%"),    # on: must not read "45.0%, needs under 45%"
+    ("btc_dominance", 44.94, "44.9%"),
+    ("alt_volume_share", 60.03, "60.03%"),
+    ("alt_volume_share", 59.97, "60.0%"),  # off, and 60.0% isn't over 60%
+    ("eth_btc", 0.07003, "0.07003"),
+    ("eth_btc", 0.0318, "0.0318"),
+])
+def test_rounding_never_contradicts_the_signal(key, value, shown):
+    row = next(r for r in evaluate({key: value}) if r["key"] == key)
+    assert row["display"] == shown
+
+
 def test_evaluate_marks_stale_conditions():
     rows = evaluate({"fear_greed": 70}, stale_sources={"fear_greed"})
     by_key = {r["key"]: r for r in rows}

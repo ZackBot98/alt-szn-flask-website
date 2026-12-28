@@ -5,7 +5,7 @@ import os
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-from flask import Flask, current_app, jsonify, render_template, send_from_directory, url_for
+from flask import Flask, current_app, jsonify, render_template, request, send_from_directory, url_for
 
 from . import display, og_image, seo
 from .indicators import BREADTH_COINS, MIN_BREADTH_COINS, derive, evaluate, is_alt_season
@@ -104,7 +104,7 @@ def register_routes(app: Flask) -> None:
     @app.context_processor
     def site_context():
         snap = _service().cache.snapshot()
-        stamp = int(snap.refreshed_at.timestamp()) if snap.refreshed_at else None
+        stamp = int(snap.changed_at.timestamp()) if snap.changed_at else None
         site_url = current_app.config["SITE_URL"]
         met = _market_view(_service(), datetime.now(timezone.utc))["met_count"]
         return {
@@ -133,6 +133,10 @@ def register_routes(app: Flask) -> None:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        if request.endpoint == "static" and response.status_code in (200, 304) and (
+                "v" in request.args or request.path.endswith(".woff2")):
+            # The address changes with the content (asset_url), and a new font gets a new name.
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
     @app.get("/")
@@ -141,11 +145,11 @@ def register_routes(app: Flask) -> None:
         snap = service.cache.snapshot()
         frequency = seo.update_frequency(current_app.config["PULL_TIMES_UTC"])
         if not snap.ready:
-            message = "Market data is loading. Please refresh in a minute or two."
+            message = "We’re fetching the latest market figures, which usually takes a few seconds. This page will open by itself."
             # Same metadata as the dashboard: crawlers retry a 503 rather than index it.
             page = seo.home_page(None, None, False, None, frequency)
             response = current_app.make_response(
-                (render_template("error.html", page=page, heading="Loading", error=message), 503)
+                (render_template("error.html", page=page, heading="Loading", error=message, reload_after=5), 503)
             )
             response.headers["Retry-After"] = "60"
             return response
@@ -203,7 +207,7 @@ def register_routes(app: Flask) -> None:
         frequency = seo.update_frequency(config["PULL_TIMES_UTC"])
         if snap.ready:
             view = _market_view(service, datetime.now(timezone.utc))
-            png = share_images.get(snap.refreshed_at, lambda: og_image.render(
+            png = share_images.get(snap.changed_at, lambda: og_image.render(
                 view["met_count"], view["is_alt_season"], view["tally"], view["skyline"], snap.refreshed_at, host))
         else:
             png = share_images.get(None, lambda: og_image.render(

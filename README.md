@@ -50,7 +50,7 @@ The headline says "Alt Season Likely" only when all five are met.
 
 - A background thread in the web process pulls every source at **14:00 and 22:00 UTC** (`PULL_TIMES_UTC`), and once at startup if the last scheduled pull was missed. Page requests never call CoinGecko.
 - A refresh costs **7 CoinGecko calls** and takes a few seconds: `global`, `simple/price` (ETH/BTC), `coins/bitcoin/market_chart` (365 daily closes), `coins/markets` (top 250), and the `stablecoins` (2 pages) and `tokenized-products` categories. Two pulls a day is ~420 calls a month, so hourly pulls (~5,000) would also fit the Demo plan's 10,000.
-- A refresh builds a new snapshot and swaps it in, so visitors never see a cleared or half-updated cache. A source that fails keeps its previous value and is marked stale once it is older than the longest gap between pulls plus an hour. A refresh that gets nothing is retried every 15 minutes.
+- A refresh builds a new snapshot and swaps it in, so visitors never see a cleared or half-updated cache. A source that fails keeps its previous value and is marked stale once it is older than the longest gap between pulls plus an hour. A source that fails is retried on its own after 15 minutes, then 30, then hourly; until there is something to show, the first retry comes after a minute.
 - The last snapshot is written to `CACHE_SNAPSHOT_PATH`, so a restarted worker serves it immediately. Until the first refresh after a deploy finishes, `/` returns a "loading" page with HTTP 503.
 
 ### External APIs
@@ -90,7 +90,7 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env            # add your CoinGecko Demo API key
 python wsgi.py                  # http://localhost:8000
-# or, as on Render:
+# or with gunicorn, as on Render:
 gunicorn -c gunicorn.conf.py wsgi:app
 python -m pytest tests -q
 ```
@@ -106,7 +106,7 @@ Type is Besley and Libre Franklin (both OFL), served from `app/static/fonts/`. `
 `render.yaml` defines one web service (`altsignal-web`, Python 3.12, Starter plan):
 
 - **Build**: `pip install -r requirements.txt`
-- **Start**: `gunicorn -c gunicorn.conf.py wsgi:app`. Deliberately **one worker** with threads: the cache and its refresher live in the worker, and a second worker would double CoinGecko usage.
+- **Start**: `env GUNICORN_CMD_ARGS= gunicorn -c gunicorn.conf.py --access-logfile - wsgi:app`. `GUNICORN_CMD_ARGS` is cleared because Render uses it to add `--preload`, which overrides `gunicorn.conf.py`. Deliberately **one worker** with threads: the cache and its refresher live in the worker, and a second worker would double CoinGecko usage.
 - **Health check**: `/healthz` always returns 200 while the app is serving and reports the data state (`ok`, `stale`, `warming_up`) in its body, so a CoinGecko outage does not block a deploy.
 - **Plan**: Starter, not Free. A free instance sleeps after 15 idle minutes, so scheduled pulls would not run and each wake-up would cost a full refresh.
 

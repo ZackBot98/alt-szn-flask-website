@@ -37,6 +37,11 @@ class Snapshot:
     def ready(self) -> bool:
         return bool(self.data.get("global"))
 
+    @property
+    def changed_at(self) -> datetime | None:
+        """When any figure last changed: later than refreshed_at once a failed source has been retried."""
+        return max(self.updated_at.values(), default=self.refreshed_at)
+
     def stale_sources(self, now: datetime, max_age_hours: float) -> set[str]:
         return {key for key, at in self.updated_at.items()
                 if (now - at).total_seconds() > max_age_hours * 3600}
@@ -58,8 +63,13 @@ class MarketDataCache:
     def snapshot(self) -> Snapshot:
         return self._snapshot
 
-    def refresh(self) -> Snapshot:
-        """Fetch every indicator and swap in the result. One refresh at a time."""
+    def refresh(self, retry_failed: bool = False) -> Snapshot:
+        """
+        Fetch every source and swap in the result. One refresh at a time.
+
+        retry_failed fetches only what the last refresh missed. It keeps that
+        refresh's time, because most of the figures still date from then.
+        """
         if not self._refresh_lock.acquire(blocking=False):
             logger.info("Refresh already running; skipping")
             return self._snapshot
@@ -71,7 +81,9 @@ class MarketDataCache:
             data = dict(previous.data)
             updated_at = dict(previous.updated_at)
             failed = []
-            for key, fetch in self.fetchers.items():
+            keys = [k for k in self.fetchers if not retry_failed or k in previous.failed_keys]
+            for key in keys:
+                fetch = self.fetchers[key]
                 try:
                     value = fetch()
                 except Exception:
@@ -83,15 +95,16 @@ class MarketDataCache:
                     data[key] = value
                     updated_at[key] = datetime.now(timezone.utc)
 
-            if len(failed) == len(self.fetchers):
+            if len(failed) == len(keys):
                 self.last_attempt_ok = False
                 logger.error("Refresh got no data; keeping the previous snapshot")
                 return previous
 
-            self._snapshot = Snapshot(data=data, refreshed_at=datetime.now(timezone.utc),
+            finished = datetime.now(timezone.utc)
+            self._snapshot = Snapshot(data=data, refreshed_at=previous.refreshed_at if retry_failed else finished,
                                       failed_keys=tuple(failed), updated_at=updated_at)
             self.last_attempt_ok = True
-            elapsed = (self._snapshot.refreshed_at - started).total_seconds()
+            elapsed = (finished - started).total_seconds()
             if failed:
                 logger.warning("Refresh finished in %.0fs; kept previous values for: %s",
                                elapsed, ", ".join(failed))
