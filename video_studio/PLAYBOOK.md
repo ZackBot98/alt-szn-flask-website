@@ -21,7 +21,7 @@ If a much bigger story breaks, it wins over the table.
 ## Steps
 1. `./setup.sh` (about a minute the first time).
 2. Read `topics.md`. Do not repeat a topic from the last 30 days unless there is real news.
-3. `python3 pull_data.py`, then search the news. Pick one topic.
+3. `.cache/venv/bin/python pull_data.py` (1 to 5 minutes, so run it in the background), then search the news. Pick one topic.
 4. Verify every fact (rules below). Write `videos/<slug>/script.txt`, plus `data.json` if numbers are charted.
 5. `.cache/venv/bin/python build.py voice <slug>`, then `build.py check <slug>`. Aim for 30 to 45 seconds; the logo ending adds 3.5. Give the last line a gap of .55, because the logo follows it. Every number and name must be heard correctly; if not, reword the line or its `{shown=spoken}` text (write ATM, not A T M).
 6. Write `videos/<slug>/scenes.js`. Start it with `const VIDEO={look:'season',type:'<type from the table>',dark:['<scene>','<scene>']}`. The type sets the color, and `dark` lists the one or two scenes on navy. The last scene is always `end`, drawn with `endCard()`, and never dark, because the logo ending continues from it. Use the existing videos as models: `extreme-fear-streak` (data), `new-year-1000` (numbers), `quantum-bitcoin` (news), `two-guesses-left` (story), `atm-scam-save` (scam).
@@ -31,6 +31,9 @@ If a much bigger story breaks, it wins over the table.
 10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
 
 ## Facts
+- **Videos must agree with thealtsignal.com.** For the alt season verdict, the five signals, Bitcoin dominance, the altcoin total and how many altcoins beat Bitcoin, quote `site` in `out/today.json` exactly as shown there, dated with its `updated`. It is what the website shows right now; `signals` is the same measurement made this minute. If `site` is empty, use `signals`.
+- The website leaves out stablecoins and tokenized assets, so its Bitcoin dominance is about 10 points higher than the one most news quotes. Never mix the two. If a story needs the usual figure, say "counting stablecoins".
+- If `pull_data.py` prints a WARNING, follow it and mention it to the owner.
 - Every number needs a source you saw today. Story facts need two independent outlets. If sources disagree, use the cautious figure or leave it out.
 - Say what is claimed, not proven ("he says", "reportedly"). Do not claim one thing caused a price move; say what else was going on.
 - Round honestly and make the voice, screen and post agree. Date-stamp data on screen and credit it (CoinGecko, Alternative.me).

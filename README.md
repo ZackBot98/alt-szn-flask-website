@@ -78,6 +78,7 @@ app/
   templates/      # base.html is the frame of every page
   assets/         # fonts and logo for the share image
   static/         # stylesheet, script, fonts, icons
+video_studio/     # makes the TikTok videos; pull_data.py reuses indicators.py, sources.py and the home page
 wsgi.py           # WSGI entry point (wsgi:app)
 gunicorn.conf.py  # 1 worker x 8 threads (see file for why)
 render.yaml       # Render Blueprint
