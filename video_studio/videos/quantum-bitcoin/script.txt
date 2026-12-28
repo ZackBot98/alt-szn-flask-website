@@ -1,0 +1,13 @@
+hook | .35 | Bitcoin fell {28%=twenty-eight percent} in four days, after a warning about computers that don't exist yet.
+memo | .15 | On December {2nd,=second,} the {NSA=N S A} urged a switch to quantum-proof encryption. Immediately.
+memo | .35 | It wasn't the only reason Bitcoin fell. But it was the big headline.
+risk | .15 | Here's the worry. Your Bitcoin is protected by a private key.
+risk | .35 | A powerful enough quantum computer could work it out from your public key.
+expo | .15 | And about {5.6=five point six} million Bitcoin have that public key showing.
+expo | .2 | That's more than one in four.
+expo | .35 | Including about {1.1=one point one} million linked to Bitcoin's creator, Satoshi.
+good | .15 | The good news? No known quantum computer can do this today.
+good | .35 | And owners are moving. Exposed coins dropped by over {1.5=one point five} million in a month.
+hard | .15 | The hard part? Bitcoin has no boss.
+hard | .35 | The upgrade plans are still drafts, with no launch date.
+end | 1.8 | So Bitcoin isn't broken. But the clock is running.
