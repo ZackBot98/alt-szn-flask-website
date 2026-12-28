@@ -20,7 +20,7 @@ If a much bigger story breaks, it wins over the table.
 
 ## Steps
 1. `./setup.sh` (about a minute the first time).
-2. Read `topics.md` and run `python3 buffer.py status`, which lists what was posted and what is coming. Do not repeat a topic from either in 30 days unless there is real news. If a post there shows ERROR, tell the owner.
+2. Read `topics.md` and run `python3 buffer.py status`, which lists every recent video, posted or waiting. **Buffer is the complete record**, because a scheduled run usually cannot save `topics.md`. Do not repeat a topic from either in 30 days unless there is real news. If a post there shows ERROR, tell the owner.
 3. `.cache/venv/bin/python pull_data.py` (1 to 5 minutes, so run it in the background), then search the news. Pick one topic.
 4. Verify every fact (rules below). Write `videos/<slug>/script.txt`, plus `data.json` if numbers are charted.
 5. `.cache/venv/bin/python build.py voice <slug>`, then `build.py check <slug>`. Aim for 30 to 45 seconds; the logo ending adds 3.5. Give the last line a gap of .55, because the logo follows it. Every number and name must be heard correctly; if not, reword the line or its `{shown=spoken}` text (write ATM, not A T M).
@@ -32,7 +32,7 @@ If a much bigger story breaks, it wins over the table.
    - Fill the rest with big crypto tags (`#bitcoin`, `#crypto`, `#cryptok`) and one or two exactly on topic (`#scamalert`, `#storytime`, `#quantumcomputing`). Skip empty ones like `#fyp`.
    - If the post line changes after the draft is in Buffer, `python3 buffer.py text <slug>` updates it.
    - **Read it all once more as a stranger would**, script against sources: every number, name, date and "first" or "record". Fix or cut what you cannot back up. Write the open-question line if a news, story or scam fact rests on one outlet (CoinGecko, Alternative.me or an official source is enough for its own figures), if sources disagree on the main number, if you saw only a search summary that does not state the fact outright, or if the video says a named person or company did something wrong that no court or agency has confirmed.
-10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, and deliver (below).
+10. Add a row to `topics.md` with the America/New_York date (not UTC), commit `videos/<slug>/` and `topics.md`, try to push once, and deliver (below). A refused push (403) is expected in a scheduled run and needs no mention to the owner: the video in Buffer is the record.
 
 ## Where to look
 Start from these; the environment allows them (tested 2026-12-28). `curl -sSL <url>` works. A web search covers the rest and finds the second outlet.

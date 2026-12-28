@@ -2,7 +2,7 @@
 """Puts finished videos into the owner's Buffer for TikTok, and schedules them to post by themselves.
 The owner asked for automatic posting on 2026-12-28. A video with an open question in post.md stays a draft.
 
-  python3 buffer.py status         is TikTok connected, and what is waiting
+  python3 buffer.py status         is TikTok connected, and every recent video: the day it was made (Eastern), and when it posts or posted
   python3 buffer.py draft <slug>   upload out/<slug>/<slug>.mp4 and save it as a draft, with the text from post.md
   python3 buffer.py text <slug>    put the new text from post.md on a draft that is already there; the video stays
   python3 buffer.py schedule <slug>  let the draft post by itself today, at 6:30pm Eastern, or 4:30pm if something else posts around then
@@ -41,13 +41,14 @@ def tiktok():
     return org, channel
 
 def posts(org, channel):
-    q = 'query($o:OrganizationId!,$c:[ChannelId!]){posts(first:50,input:{organizationId:$o,filter:{channelIds:$c},sort:[{field:createdAt,direction:desc}]}){edges{node{id status text dueAt sentAt externalLink error{message}}}}}'
+    q = 'query($o:OrganizationId!,$c:[ChannelId!]){posts(first:50,input:{organizationId:$o,filter:{channelIds:$c},sort:[{field:createdAt,direction:desc}]}){edges{node{id status text createdAt dueAt sentAt externalLink error{message}}}}}'
     return [e['node'] for e in ask(q, o=org, c=[channel['id']])['posts']['edges']]
 
 def status():
     org, channel = tiktok(); print('Connected to TikTok:', channel['name'])
     for p in posts(org, channel):
-        t = when(p); print(f"  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {p['text'][:80]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
+        t, made = when(p), datetime.fromisoformat(p['createdAt'].replace('Z', '+00:00')).astimezone(NY)
+        print(f"  made {made:%Y-%m-%d}  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {words(p['text'])[:110]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
 
 def when(p):
     t = p['sentAt'] or p['dueAt']
