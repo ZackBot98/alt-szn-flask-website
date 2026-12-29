@@ -1,4 +1,4 @@
-**Post:** Two password guesses left. $338 million on the line. What would you do? #bitcoin #crypto #cryptok #storytime #lostbitcoin
+**Post:** Two password guesses left. $338 million on the line. What would you do? #bitcoin #crypto #money #finance #storytime
 
 **Sources**
 - https://unciphered.com/blog/openlettertostefanthomas

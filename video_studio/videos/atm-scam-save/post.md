@@ -1,4 +1,4 @@
-**Post:** She'd put $23,900 into a Bitcoin ATM when police walked in. Send this to your parents. #scamalert #scam #scamawareness #bitcoin #crypto
+**Post:** She'd put $23,900 into a Bitcoin ATM when police walked in. Send this to your parents. #scamalert #scam #bitcoin #crypto #money
 
 **Sources**
 - https://www.fox4news.com/news/white-settlement-scam-bitcoin-atm-check
