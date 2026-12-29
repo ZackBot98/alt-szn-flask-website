@@ -75,7 +75,7 @@ Start from these; the environment allows them (tested 2026-12-28). `curl -sSL <u
 - Keep content inside x 80 to 952 and y 180 to 1345. TikTok's buttons cover the rest.
 
 ## Deliver
-1. `python3 buffer.py draft <slug>` once. It saves the video in the owner's Buffer as a TikTok draft with the post text and TikTok's AI-generated label.
+1. `python3 buffer.py draft <slug>` once. It saves the video in the owner's Buffer as a TikTok draft with the post text. TikTok's AI-generated label is off, because the owner asked for that on 2026-12-29. TikTok requires the label for realistic-looking AI scenes or people and for AI versions of a real person's voice, so never make those; the template's block people and plain narrator are fine.
 2. `python3 buffer.py schedule <slug>` once. It lets the draft post by itself today at 6:30pm Eastern, or 4:30pm if something else posts around then. It leaves the video a draft if `post.md` has an open question or no time is left today. Never remove an open question just to get a video scheduled, and never post, queue or schedule in Buffer in any other way.
 3. Touch only today's video in Buffer. The owner's other posts, and anything they moved, edited or deleted, stay as they are.
 4. Send the owner `out/<slug>/<slug>.mp4` in two or three lines: what it is, **when it posts or why it is waiting for them**, and the source links. If it is waiting, include the post text. A Buffer failure never stops this: pass on exactly what it said.

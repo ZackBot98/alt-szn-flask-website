@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 R = os.path.dirname(os.path.abspath(__file__))
 ACCOUNT = 'thealtsignal1'  # the TikTok these videos are for; any other account in the owner's Buffer is left alone
+AI_LABEL = False  # TikTok's AI-generated label: off since 2026-12-29, at the owner's request
 NY = ZoneInfo('America/New_York')
 SLOTS = ((18, 30), (16, 30))  # both before the Fear & Greed index changes at midnight UTC
 NOTICE, SPACING = timedelta(minutes=45), timedelta(minutes=90)  # time for the owner to step in; gap between two posts
@@ -87,7 +88,7 @@ def schedule(slug):
     t = slot(datetime.now(NY), [when(x) for x in there if x['status'] != 'draft' and when(x)])
     if not t: sys.exit('Left as a draft for the owner: no free posting time is left today, and the facts may be out of date tomorrow.')
     q = edit(p, mode='customScheduled', dueAt=t.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), schedulingType='automatic', saveToDraft=False)
-    good = q['status'] == 'scheduled' and q['dueAt'] and when(dict(sentAt=None, dueAt=q['dueAt'])) == t and not q['sharedNow'] and q['text'] == text and q['assets'] and (q['metadata'] or {}).get('isAiGenerated')
+    good = q['status'] == 'scheduled' and q['dueAt'] and when(dict(sentAt=None, dueAt=q['dueAt'])) == t and not q['sharedNow'] and q['text'] == text and q['assets'] and (q['metadata'] or {}).get('isAiGenerated') == AI_LABEL
     if not good:
         q = edit(p, saveToDraft=True); sys.exit(f"WARNING: Buffer did not schedule it as asked, so it was put back. It is now: {q['status']}. Tell the owner.")
     print(f"Scheduled for {channel['name']}: {t.strftime('%a %b %d, %I:%M %p Eastern')}. It posts by itself. The owner can stop or move it in Buffer until then.")
@@ -109,7 +110,7 @@ def draft(slug):
     asset = call('https://uploads.buffer.com/uploads', data, {'Tus-Resumable': '1.0.0', 'Content-Type': 'application/offset+octet-stream', 'Upload-Length': str(len(data)), 'Upload-Metadata': f'filename {b64(slug + ".mp4")},organizationId {b64(org)}'})
     if asset.get('size') != len(data) or asset.get('status') == 'failed': sys.exit(f'The upload did not arrive whole: {asset}')
     r = ask('mutation($i:CreatePostInput!){createPost(input:$i){' + RESULT + '}}',
-        i=dict(channelId=channel['id'], text=text, assets=[dict(video=dict(id=asset['id']))], mode='addToQueue', schedulingType='automatic', saveToDraft=True, aiAssisted=True, metadata=dict(tiktok=dict(isAiGenerated=True))))['createPost']
+        i=dict(channelId=channel['id'], text=text, assets=[dict(video=dict(id=asset['id']))], mode='addToQueue', schedulingType='automatic', saveToDraft=True, aiAssisted=True, metadata=dict(tiktok=dict(isAiGenerated=AI_LABEL))))['createPost']
     if r['__typename'] != 'PostActionSuccess': sys.exit(f"Buffer did not save the draft: {r['__typename']}: {r.get('message')}")
     p = r['post']; print(f"Saved as a {p['status']} for {channel['name']}: {p['text']}\nAI-generated label: {(p['metadata'] or {}).get('isAiGenerated')}\nIt posts only once it is scheduled: buffer.py schedule {slug}")
     if p['status'] != 'draft': sys.exit('WARNING: this was not saved as a draft. Tell the owner right away.')
