@@ -7,3 +7,5 @@
 - Prices: CoinGecko daily, Dec 2 ($59,633) to Dec 6 ($43,042)
 
 **Check before posting:** estimates of exposed Bitcoin range from 5.6M to 6.9M depending on the source and date. The video uses the most recent Glassnode figure.
+
+**Story:** NSA quantum warning | Bitcoin's exposed keys and the 28% fall after the advisory

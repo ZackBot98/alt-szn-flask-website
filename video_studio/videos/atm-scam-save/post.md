@@ -7,3 +7,5 @@
 - FTC advice: https://consumer.ftc.gov/consumer-alerts/2024/09/scammers-use-bitcoin-atms-steal-your-money
 
 **Note:** the case is from June 2024, and the video says so. Nobody involved is named.
+
+**Story:** White Settlement Bitcoin ATM scam | Texas police stop a scam on an 84-year-old (June 2024)

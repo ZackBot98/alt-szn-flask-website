@@ -7,6 +7,7 @@ Makes the short vertical videos for the thealtsignal TikTok: voiceover, captions
     .cache/venv/bin/python build.py voice <slug>      # script.txt -> narration and timings
     .cache/venv/bin/python build.py preview <slug>    # contact sheet
     .cache/venv/bin/python build.py final <slug>      # out/<slug>/<slug>.mp4
+    python3 buffer.py story <slug>                    # is this story new? run it before making the video
     python3 buffer.py draft <slug>                    # save it in Buffer as a TikTok draft; `buffer.py status` lists what is there
     python3 buffer.py schedule <slug>                 # let it post by itself today, unless post.md has an open question
     python3 buffer.py breaking <slug>                 # breaking news only: post in about 15 minutes

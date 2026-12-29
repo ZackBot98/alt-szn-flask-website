@@ -6,3 +6,5 @@
 - https://cryptonews.com/news/crypto-recovery-firm-offers-to-unlock-former-ripple-ctos-244-million-bitcoin-fortune/
 
 **Note:** the "handshake deal" with two other teams is press reporting, so the video says "reportedly".
+
+**Story:** Stefan Thomas | two password guesses left for 7,002 Bitcoin on an IronKey drive

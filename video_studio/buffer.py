@@ -2,7 +2,8 @@
 """Puts finished videos into the owner's Buffer for TikTok, and schedules them to post by themselves.
 The owner asked for automatic posting on 2026-12-28. A video with an open question in post.md stays a draft.
 
-  python3 buffer.py status         is TikTok connected, and every recent video: the day it was made (Eastern), and when it posts or posted
+  python3 buffer.py status         is TikTok connected, and every recent video: when it was made (Eastern), when it posts or posted, and its story
+  python3 buffer.py story <slug>   is this story new? Reads post.md; run it before making the video. draft and schedule check it again
   python3 buffer.py draft <slug>   upload out/<slug>/<slug>.mp4 and save it as a draft, with the text from post.md
   python3 buffer.py text <slug>    put the new text from post.md on a draft that is already there; the video stays
   python3 buffer.py schedule <slug>  let the draft post by itself today, at 6:30pm Eastern, or 4:30pm if something else posts around then
@@ -43,15 +44,23 @@ def tiktok():
     if channel['isDisconnected'] or channel['isLocked']: sys.exit(f"Buffer has lost its link to TikTok ({channel['name']}). The owner needs to reconnect it in Buffer.")
     return org, channel
 
+PAGE = 50  # posts per request
+
 def posts(org, channel):
-    q = 'query($o:OrganizationId!,$c:[ChannelId!]){posts(first:50,input:{organizationId:$o,filter:{channelIds:$c},sort:[{field:createdAt,direction:desc}]}){edges{node{id status text createdAt dueAt sentAt externalLink error{message}}}}}'
-    return [e['node'] for e in ask(q, o=org, c=[channel['id']])['posts']['edges']]
+    """Every post, newest first, page by page: an old story must not drop out of the record."""
+    q = 'query($o:OrganizationId!,$c:[ChannelId!],$a:String){posts(first:%d,after:$a,input:{organizationId:$o,filter:{channelIds:$c},sort:[{field:createdAt,direction:desc}]}){pageInfo{hasNextPage endCursor} edges{node{id status text createdAt dueAt sentAt externalLink error{message}}}}}' % PAGE
+    out, after = [], None
+    while True:
+        r = ask(q, o=org, c=[channel['id']], a=after)['posts']; out += [e['node'] for e in r['edges']]
+        if not r['pageInfo']['hasNextPage']: return out
+        after = r['pageInfo']['endCursor']
 
 def status():
-    org, channel = tiktok(); print('Connected to TikTok:', channel['name'])
-    for p in posts(org, channel):
+    org, channel = tiktok(); print('Connected to TikTok:', channel['name']); there = posts(org, channel); told = stories(there)
+    for p, o in zip(there, told):
         t, made = when(p), datetime.fromisoformat(p['createdAt'].replace('Z', '+00:00')).astimezone(NY)
-        print(f"  made {made:%Y-%m-%d %H:%M}  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {words(p['text'])[:110]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
+        print(f"  made {made:%Y-%m-%d %H:%M}  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {o['story'] or '(no story note)'}  /  {words(p['text'])[:90]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
+    print('Told before Buffer was used:'); [print(f"  {o['when']:%Y-%m-%d}  {o['story']}") for o in told[len(there):]]
 
 def when(p):
     t = p['sentAt'] or p['dueAt']
@@ -79,6 +88,71 @@ def rush_slot(now, busy):
         if all(abs(t - b) >= RUSH_SPACING for b in busy) and sum(b.date() == t.date() for b in busy) < DAY_LIMIT: return t
         t += timedelta(minutes=5)
 
+# Which story a video tells is kept in a private note on its Buffer post: "Story: Mt. Gox | wallets move $1.66 billion [mt-gox-moves]".
+COMMON = set('''the and for with from into its his her their this that was were are has have had not but one two three all just now still after before over under more most than
+    bitcoin btc crypto cryptocurrency coin coins altcoin altcoins token tokens blockchain exchange exchanges wallet wallets price prices market markets money dollar dollars million billion trillion thousand percent
+    yet says said new first biggest largest day days week weeks month months year years number numbers data news story scam scams scammer scammers hack hacked stolen lost moves move moved court police customers people company
+    january february march april may june july august september october november december jan feb mar apr jun jul aug sep oct nov dec'''.split())
+
+def names(s):
+    return {w for w in re.findall(r'[a-z0-9]{3,}', s.lower().replace("'s", '')) if w not in COMMON and not w.isdigit()}
+
+def field(slug, name):
+    m = re.search(rf'^\*\*{name}:?\*\*:?[ \t]*(\S.*)$', open(f'{R}/videos/{slug}/post.md', encoding='utf8').read(), re.M | re.I); return m[1].strip() if m else ''
+
+def story_line(slug):
+    s = field(slug, 'Story')
+    if not re.match(r'[^|]{2,60} \| .{8,140}$', s): sys.exit('post.md needs a line like "**Story:** Mt. Gox | wallets move $1.66 billion in Bitcoin": who or what it is about, by name, then what happened.')
+    return s
+
+def stories(there):
+    """Every story told so far: from the notes in Buffer, and topics.md for videos that never went through Buffer."""
+    out = []
+    for i in range(0, len(there), 20):
+        part = there[i:i + 20]
+        q = 'query(' + ','.join(f'$a{n}:CollaborationNotesInput!' for n in range(len(part))) + '){' + ' '.join(f'a{n}:collaborationNotes(first:20,input:$a{n}){{edges{{node{{text}}}}}}' for n in range(len(part))) + '}'
+        r = ask(q, **{f'a{n}': dict(subject=dict(postId=p['id'])) for n, p in enumerate(part)})
+        for n, p in enumerate(part):
+            t = next((e['node']['text'][7:] for e in r[f'a{n}']['edges'] if e['node']['text'].startswith('Story: ')), '')
+            m = re.match(r'(.*?)(?: \[([\w-]+)\])?$', t, re.S); out.append(dict(id=p['id'], story=m[1], slug=m[2] or '', caption=words(p['text']), status=p['status'], when=when(p)))
+    known = {o['slug'] for o in out}
+    for d, slug, kind, topic in re.findall(r'^\| (\d{4}-\d\d-\d\d) \| ([\w-]+) \| (\w+) \| (.+) \|$', open(f'{R}/topics.md', encoding='utf8').read(), re.M):
+        if slug not in known: out.append(dict(id=None, story=topic, slug=slug, caption='', status='not in Buffer', when=datetime.fromisoformat(d).replace(tzinfo=NY)))
+    return out
+
+def same_story(new, old):
+    """Shares a name with the other story's subject, or most of what happened. Errs on the side of asking."""
+    who, what = (x.strip() for x in new.split('|', 1)); told = names(old['story'] + ' ' + old['slug'].replace('-', ' ') + ' ' + old['caption'])
+    subject = old['story'].split('|')[0].strip()
+    return bool(names(who) & told or ('|' in old['story'] and names(subject) & names(new)) or who.lower() == subject.lower() or len(names(what) & told) >= 3)
+
+UPDATE_RULES = 'the post text must start with "Update:"', 'one of the first two spoken lines must say "update"', "the first scene must show a tag that says 'Update'"
+
+def check_story(slug, there, me=None, early=False):
+    """Stops at a repeat. Returns a line that says why this video is fine."""
+    new = story_line(slug); hits = [o for o in stories(there) if (me is None or o['id'] != me) and o['slug'] != slug and same_story(new, o)]
+    show = lambda o: f"  {o['when']:%b %d} ({o['status']}): {o['story'] or o['caption']}" if o['when'] else f"  ({o['status']}): {o['story'] or o['caption']}"
+    listing = '\n'.join(map(show, hits)); update, other = field(slug, 'Update'), field(slug, 'Not the same')
+    if update:
+        if not any(o['status'] == 'sent' for o in hits): sys.exit('This is marked as an update, but no earlier video on this story has been posted' + (f':\n{listing}\nIf it is waiting to post, pick another topic and tell the owner.' if hits else '. Name the story the way buffer.py status does, or remove the Update line.'))
+        what = lambda s: names(s.split('|', 1)[-1])
+        again = [o for o in hits if o['story'] and len(what(new) & what(o['story'])) >= max(2, .6 * len(what(new)))]
+        if again: sys.exit("STOP, this update says what we already told:\n" + '\n'.join(map(show, again)) + "\nOnly make an update when something new has happened since.")
+        if early and not os.path.exists(f'{R}/videos/{slug}/scenes.js'): return f'Update to an earlier story:\n{listing}\nAn update has to say so: ' + '; '.join(UPDATE_RULES) + '.'
+        said = ' '.join(re.sub(r'\{[^=}]*=([^}]*)\}', r'\1', l.split('|', 2)[-1]) for l in open(f'{R}/videos/{slug}/script.txt', encoding='utf8').read().strip().splitlines()[:2])
+        missing = [n for n, ok in zip(UPDATE_RULES, (post_text(slug).startswith('Update:'), 'update' in said.lower(), bool(re.search(r"tag\('Update", open(f'{R}/videos/{slug}/scenes.js', encoding='utf8').read())))) if not ok]
+        if missing: sys.exit('An update has to say so: ' + '; '.join(missing) + '.')
+        return f'Update to an earlier story, and marked as one:\n{listing}'
+    if hits and not other: sys.exit(f'STOP, this looks like a story we already told:\n{listing}\nPick another topic. If something new happened since that video was posted, make it an update (PLAYBOOK, "Same story twice"). If it really is a different story, add "**Not the same:** why" to post.md.')
+    return f'Similar to an earlier story, but different ({other}):\n{listing}' if hits else 'New story.'
+
+def record(p, slug):
+    """Makes sure the post carries its story note. Without it a later run could repeat the story."""
+    if any(o['story'] for o in stories([p]) if o['id'] == p['id']): return
+    r = ask('mutation($i:CreateCollaborationNoteInput!){createCollaborationNote(input:$i){__typename ...on InvalidInputError{message} ...on LimitReachedError{message} ...on CollaborationNoteThreadClosedError{message}}}',
+        i=dict(subject=dict(postId=p['id']), text=f'Story: {story_line(slug)} [{slug}]'))['createCollaborationNote']
+    if r['__typename'] != 'CreateCollaborationNoteSuccess': sys.exit(f"Left as a draft: Buffer did not save the story note ({r.get('message')}), so a later video could repeat this story. Tell the owner.")
+
 def the_draft(text, there):
     same = [p for p in there if words(p['text']) == words(text)]
     if len(same) != 1 or same[0]['status'] != 'draft': sys.exit(f"Nothing changed: expected one draft with these words, found {[p['status'] for p in same] or 'none'}.")
@@ -94,6 +168,7 @@ def schedule(slug, pick=slot):
     if note: sys.exit(f'Left as a draft for the owner, because post.md still has an open question: {note[1]}')
     org, channel = tiktok(); there = posts(org, channel); p = the_draft(text, there)
     if p['text'] != text: sys.exit(f'Left as a draft: its text in Buffer differs from post.md. Run buffer.py text {slug} first.')
+    check_story(slug, there, me=p['id']); record(p, slug)
     t = pick(datetime.now(NY), [when(x) for x in there if x['status'] != 'draft' and when(x)])
     if not t: sys.exit('Left as a draft for the owner: no free posting time is left, and the facts may be out of date later.')
     q = edit(p, mode='customScheduled', dueAt=t.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), schedulingType='automatic', saveToDraft=False)
@@ -115,6 +190,7 @@ def draft(slug):
     text = post_text(slug); org, channel = tiktok()
     same = [p for p in posts(org, channel) if words(p['text']) == words(text)]
     if same: sys.exit(f"Already in Buffer ({same[0]['status']}). Nothing sent.")
+    print(check_story(slug, posts(org, channel)))
     data, b64 = open(video, 'rb').read(), lambda s: base64.b64encode(s.encode()).decode()
     asset = call('https://uploads.buffer.com/uploads', data, {'Tus-Resumable': '1.0.0', 'Content-Type': 'application/offset+octet-stream', 'Upload-Length': str(len(data)), 'Upload-Metadata': f'filename {b64(slug + ".mp4")},organizationId {b64(org)}'})
     if asset.get('size') != len(data) or asset.get('status') == 'failed': sys.exit(f'The upload did not arrive whole: {asset}')
@@ -123,10 +199,12 @@ def draft(slug):
     if r['__typename'] != 'PostActionSuccess': sys.exit(f"Buffer did not save the draft: {r['__typename']}: {r.get('message')}")
     p = r['post']; print(f"Saved as a {p['status']} for {channel['name']}: {p['text']}\nAI-generated label: {(p['metadata'] or {}).get('isAiGenerated')}\nIt posts only once it is scheduled: buffer.py schedule {slug}")
     if p['status'] != 'draft': sys.exit('WARNING: this was not saved as a draft. Tell the owner right away.')
+    record(p, slug)
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a == ['status']: status()
+    elif len(a) == 2 and a[0] == 'story': print(check_story(a[1], posts(*tiktok()), early=True))
     elif len(a) == 2 and a[0] == 'draft': draft(a[1])
     elif len(a) == 2 and a[0] == 'text': retext(a[1])
     elif len(a) == 2 and a[0] == 'schedule': schedule(a[1])

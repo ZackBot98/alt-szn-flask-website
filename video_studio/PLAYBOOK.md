@@ -20,14 +20,14 @@ If a much bigger story breaks, it wins over the table.
 
 ## Steps
 1. `./setup.sh` (about a minute the first time).
-2. Read `topics.md` and run `python3 buffer.py status`, which lists every recent video, posted or waiting. **Buffer is the complete record**, because a scheduled run usually cannot save `topics.md`. Do not repeat a topic from either in 30 days unless there is real news. If a post there shows ERROR, tell the owner.
-3. `.cache/venv/bin/python pull_data.py` (1 to 5 minutes, so run it in the background), then search the news. Pick one topic.
+2. Run `python3 buffer.py status`. It lists every video ever made, posted or waiting, with the story each one tells. **Buffer is the complete record**, because a scheduled run usually cannot save `topics.md`; stories from before Buffer come from `topics.md`. Never tell a story twice (see "Same story twice"). If a post there shows ERROR, tell the owner.
+3. `.cache/venv/bin/python pull_data.py` (1 to 5 minutes, so run it in the background), then search the news. Pick one topic. **Before making anything**, start `videos/<slug>/post.md` with its `**Story:**` line and run `python3 buffer.py story <slug>`. If it stops you, pick another topic or make it an update.
 4. Verify every fact (rules below). Write `videos/<slug>/script.txt`, plus `data.json` if numbers are charted.
 5. `.cache/venv/bin/python build.py voice <slug>`, then `build.py check <slug>`. Aim for 30 to 45 seconds; the logo ending adds 3.5. Give the last line a gap of .55, because the logo follows it. Every number and name must be heard correctly; if not, reword the line or its `{shown=spoken}` text (write ATM, not A T M).
 6. Write `videos/<slug>/scenes.js`. Start it with `const VIDEO={look:'season',type:'<type from the table>',dark:['<scene>','<scene>']}`. The type sets the color, and `dark` lists the one or two scenes on navy. The last scene is always `end`, drawn with `endCard()`, and never dark, because the logo ending continues from it. Use the existing videos as models: `extreme-fear-streak` (data), `new-year-1000` (numbers), `quantum-bitcoin` (news), `two-guesses-left` (story), `atm-scam-save` (scam).
 7. `build.py preview <slug>` and **look at the sheet**. Fix overlaps, clipped text, empty scenes, and text or shapes too close in color to what is behind them. Preview exact moments with `build.py preview <slug> 3.2,14.5`.
 8. `build.py final <slug>`. Run it in the background; it takes one to two minutes. It adds the animated logo to the end by itself.
-9. Write `videos/<slug>/post.md`: a `**Post:**` line, sources with links, and a `**Check before posting:**` line for anything you could not confirm. That line keeps the video a draft, so leave it out only when nothing is open. The post line is the caption plus 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
+9. Finish `videos/<slug>/post.md`: a `**Post:**` line, the `**Story:**` line, sources with links, and a `**Check before posting:**` line for anything you could not confirm. That line keeps the video a draft, so leave it out only when nothing is open. The post line is the caption plus 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
    - **Look up hashtags every day** (the owner asked for this): search the web for what is trending on TikTok now, in general and for crypto. Add a trending one only if the video is really about it. Most days none will fit, and that is fine: never use one just because it is popular.
    - **Mix topic and broad tags** (the owner asked for this on 2026-12-29). Use 5 when they fit: two or three on the topic (`#bitcoin`, `#crypto`, and one exact one such as `#scamalert`, `#storytime` or `#quantumcomputing`), and two or three of the most popular broad ones that fit the video. The biggest money tags in December 2026 were `#money`, `#finance`, `#investing` and `#stocks`; `#economy`, `#business` and `#tech` are fine too. Check now and then whether those are still the biggest.
    - Broad still has to be true: `#stocks` only if the video mentions stocks or the wider market, `#economy` only if it touches prices, rates or jobs. Skip empty ones like `#fyp`.
@@ -49,6 +49,25 @@ Start from these; the environment allows them (tested 2026-12-28). `curl -sSL <u
 - Court cases from the Justice Department make good true stories and scam alerts. Say "charged" until there is a conviction, and leave private people unnamed.
 - If a site refuses automated readers (the FTC does), use another source. Never try to get around it.
 
+## Same story twice
+The owner asked for this on 2026-12-29: **never post the same story twice, but when a story has moved on, make an update and say that it is one.** `buffer.py` checks it at `story`, `draft` and `schedule`, and keeps each video's story in a private note on its Buffer post. Never work around it by rewording the Story line.
+
+**The Story line** in `post.md` names who or what the video is about, then what happened: `**Story:** Mt. Gox | wallets move $1.66 billion in Bitcoin (34,358 BTC) on Dec 27-28`. Use the full, usual name of the person, company, place, law or index, even if the caption leaves it out. For a price move write `Bitcoin | falls below $45,000`; for a weekly recap `Week in numbers, Jan 8 | who won and lost`.
+
+**If it stops you**, there are three ways on:
+1. **Same story, nothing new:** pick another topic. A new angle, a rounder number or another outlet's write-up is not new.
+2. **Same story, and something new has happened since that video was posted:** make an update. Add `**Update:** <date of the earlier video>: <what is new>` to `post.md`. The same measure reaching a new milestone (a streak ending, a record broken) counts; one more day of it does not.
+3. **A different story that only shares a name:** add `**Not the same:** <why>`. Be strict: if a viewer would say "I saw this one", it is the same story.
+
+**An update says so in three places**, and the tool checks all three:
+- The caption starts with `Update:` (instead of `Breaking:`).
+- One of the first two spoken lines says it, with when we first told it: "Update. On Tuesday, we told you Mt. Gox moved its Bitcoin."
+- The first scene shows the label under the source line: `tag('Update',80,310)`, with the headline moved down: `head(...,1,{size:100,y:435})`.
+
+Lead with what is new, and give the old story one sentence. If the update shows that the earlier video was wrong, say that plainly in the video too, and tell the owner first.
+
+**If the earlier video is still waiting to post** and the story has moved on, do not make an update, because viewers have not seen the first part. Tell the owner first thing that the waiting video is out of date, and what changed.
+
 ## Breaking news
 A separate scheduled task looks for breaking news every morning and evening (the owner asked for this on 2026-12-29). It makes an extra video only when something big has just happened. **Most checks end with no video, and that is a good result.**
 
@@ -57,9 +76,9 @@ A separate scheduled task looks for breaking news every morning and evening (the
 2. It matters to most people who hold crypto. For example: a major exchange or stablecoin fails, is hacked or freezes withdrawals; a final court, law or regulator decision that changes what US holders can do; Bitcoin moves 10% or a top-10 coin 20% within a day.
 3. Two independent outlets report it from their own reporting, and you read both articles in full; or an official source states it and one outlet confirms it.
 
-Rumors, price predictions, analyst opinions, company announcements, single-outlet scoops and anything already covered in `buffer.py status` never count. If unsure, it is not breaking.
+Rumors, price predictions, analyst opinions, company announcements and single-outlet scoops never count. A story we already told counts only if the new development passes all three points by itself; then it is an update. If unsure, it is not breaking.
 
-**Making it.** Same steps, template and fact rules, type `news`, 20 to 35 seconds. Say what happened, when, what it means for an ordinary holder, and what is not known yet. Give no cause unless an official source states it. Put the date and time (Eastern) of any price on screen. The caption may start with "Breaking:".
+**Making it.** Same steps, template and fact rules, type `news`, 20 to 35 seconds. Say what happened, when, what it means for an ordinary holder, and what is not known yet. Give no cause unless an official source states it. Put the date and time (Eastern) of any price on screen. The caption may start with "Breaking:", or with "Update:" when it is one.
 
 **Posting.** Right before you schedule, search once more: if the story changed, fix the video or stop. Then `python3 buffer.py draft <slug>` and `python3 buffer.py breaking <slug>`, which posts it about 15 minutes later, keeps 45 minutes from other posts and never makes a fourth post in a day. An open question in `post.md` still keeps it a draft; then tell the owner plainly that it is urgent and needs their eyes.
 
