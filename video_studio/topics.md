@@ -12,3 +12,5 @@ Dates are America/New_York. The first two were made before the studio existed, s
 | 2026-12-27 | extreme-fear-streak | Data | 46 days of extreme fear, tied for third-longest |
 | 2026-12-27 | two-guesses-left | Story | Stefan Thomas and the 7,002 BTC IronKey |
 | 2026-12-28 | easier-to-mine | Data | Bitcoin mining difficulty down 14.6%, its first yearly drop |
+| 2026-12-28 | oops-43-billion | Story | Bithumb credits 620,000 BTC by mistake in a giveaway (February 2026) |
+| 2026-12-29 | mt-gox-moves | News | Mt. Gox wallets move $1.66 billion in Bitcoin, no explanation yet |
