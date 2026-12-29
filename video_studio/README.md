@@ -9,6 +9,7 @@ Makes the short vertical videos for the thealtsignal TikTok: voiceover, captions
     .cache/venv/bin/python build.py final <slug>      # out/<slug>/<slug>.mp4
     python3 buffer.py draft <slug>                    # save it in Buffer as a TikTok draft; `buffer.py status` lists what is there
     python3 buffer.py schedule <slug>                 # let it post by itself today, unless post.md has an open question
+    python3 buffer.py breaking <slug>                 # breaking news only: post in about 15 minutes
 
 Needs Node with Playwright and Chromium, ffmpeg and Python 3. The website's fonts are in `fonts/`. `PLAYBOOK.md` has the editorial rules and the weekly rhythm; `topics.md` is the log.
 

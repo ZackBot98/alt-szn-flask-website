@@ -49,6 +49,22 @@ Start from these; the environment allows them (tested 2026-12-28). `curl -sSL <u
 - Court cases from the Justice Department make good true stories and scam alerts. Say "charged" until there is a conviction, and leave private people unnamed.
 - If a site refuses automated readers (the FTC does), use another source. Never try to get around it.
 
+## Breaking news
+A separate scheduled task looks for breaking news every morning and evening (the owner asked for this on 2026-12-29). It makes an extra video only when something big has just happened. **Most checks end with no video, and that is a good result.**
+
+**The bar.** All three must be true:
+1. It happened, or was confirmed, in the last 12 hours.
+2. It matters to most people who hold crypto. For example: a major exchange or stablecoin fails, is hacked or freezes withdrawals; a final court, law or regulator decision that changes what US holders can do; Bitcoin moves 10% or a top-10 coin 20% within a day.
+3. Two independent outlets report it from their own reporting, and you read both articles in full; or an official source states it and one outlet confirms it.
+
+Rumors, price predictions, analyst opinions, company announcements, single-outlet scoops and anything already covered in `buffer.py status` never count. If unsure, it is not breaking.
+
+**Making it.** Same steps, template and fact rules, type `news`, 20 to 35 seconds. Say what happened, when, what it means for an ordinary holder, and what is not known yet. Give no cause unless an official source states it. Put the date and time (Eastern) of any price on screen. The caption may start with "Breaking:".
+
+**Posting.** Right before you schedule, search once more: if the story changed, fix the video or stop. Then `python3 buffer.py draft <slug>` and `python3 buffer.py breaking <slug>`, which posts it about 15 minutes later, keeps 45 minutes from other posts and never makes a fourth post in a day. An open question in `post.md` still keeps it a draft; then tell the owner plainly that it is urgent and needs their eyes.
+
+**Looking back.** Each check also rereads the last breaking video's story. If something in a posted video has turned out wrong, tell the owner first thing, with what changed. Do not delete or edit the post.
+
 ## Facts
 - **Videos must agree with thealtsignal.com.** For the alt season verdict, the five signals, Bitcoin dominance, the altcoin total and how many altcoins beat Bitcoin, quote `site` in `out/today.json` exactly as shown there, dated with its `updated`. It is what the website shows right now; `signals` is the same measurement made this minute. If `site` is empty, use `signals`.
 - The website leaves out stablecoins and tokenized assets, so its Bitcoin dominance is about 10 points higher than the one most news quotes. Never mix the two. If a story needs the usual figure, say "counting stablecoins".

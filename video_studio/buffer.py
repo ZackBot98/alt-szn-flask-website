@@ -6,6 +6,7 @@ The owner asked for automatic posting on 2026-12-28. A video with an open questi
   python3 buffer.py draft <slug>   upload out/<slug>/<slug>.mp4 and save it as a draft, with the text from post.md
   python3 buffer.py text <slug>    put the new text from post.md on a draft that is already there; the video stays
   python3 buffer.py schedule <slug>  let the draft post by itself today, at 6:30pm Eastern, or 4:30pm if something else posts around then
+  python3 buffer.py breaking <slug>  for breaking news only: let the draft post in about 15 minutes, away from other posts
 
 There is no key here: the environment's network secrets for api.buffer.com and uploads.buffer.com add it to each request."""
 import base64, json, os, re, sys, urllib.error, urllib.request
@@ -17,6 +18,7 @@ AI_LABEL = False  # TikTok's AI-generated label: off since 2026-12-29, at the ow
 NY = ZoneInfo('America/New_York')
 SLOTS = ((18, 30), (16, 30))  # both before the Fear & Greed index changes at midnight UTC
 NOTICE, SPACING = timedelta(minutes=45), timedelta(minutes=90)  # time for the owner to step in; gap between two posts
+RUSH_NOTICE, RUSH_SPACING, RUSH_WAIT, DAY_LIMIT = timedelta(minutes=15), timedelta(minutes=45), timedelta(hours=2), 3  # breaking news
 RESULT = '__typename ...on PostActionSuccess{post{id status text dueAt schedulingType sharedNow metadata{...on TiktokPostMetadata{isAiGenerated}} assets{...on VideoAsset{id}}}} ...on NotFoundError{message} ...on UnauthorizedError{message} ...on UnexpectedError{message} ...on RestProxyError{message} ...on LimitReachedError{message} ...on InvalidInputError{message}'
 
 def call(url, body, headers):
@@ -49,7 +51,7 @@ def status():
     org, channel = tiktok(); print('Connected to TikTok:', channel['name'])
     for p in posts(org, channel):
         t, made = when(p), datetime.fromisoformat(p['createdAt'].replace('Z', '+00:00')).astimezone(NY)
-        print(f"  made {made:%Y-%m-%d}  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {words(p['text'])[:110]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
+        print(f"  made {made:%Y-%m-%d %H:%M}  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {words(p['text'])[:110]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
 
 def when(p):
     t = p['sentAt'] or p['dueAt']
@@ -70,6 +72,13 @@ def words(text):
     """The text without its hashtags: how a video is recognized when only its hashtags changed."""
     return ' '.join(re.sub(r'#\w+', '', text).split())
 
+def rush_slot(now, busy):
+    """For breaking news: the first time from 15 minutes on that is clear of other posts, or None. Never a fourth post in a day."""
+    t, end = (now + RUSH_NOTICE + timedelta(minutes=1)).replace(second=0, microsecond=0), now + RUSH_WAIT
+    while t <= end:
+        if all(abs(t - b) >= RUSH_SPACING for b in busy) and sum(b.date() == t.date() for b in busy) < DAY_LIMIT: return t
+        t += timedelta(minutes=5)
+
 def the_draft(text, there):
     same = [p for p in there if words(p['text']) == words(text)]
     if len(same) != 1 or same[0]['status'] != 'draft': sys.exit(f"Nothing changed: expected one draft with these words, found {[p['status'] for p in same] or 'none'}.")
@@ -80,13 +89,13 @@ def edit(p, **change):
     if r['__typename'] != 'PostActionSuccess': sys.exit(f"Buffer did not change the draft: {r['__typename']}: {r.get('message')}")
     return r['post']
 
-def schedule(slug):
+def schedule(slug, pick=slot):
     text = post_text(slug); note = re.search(r'^\*\*Check before posting:?\*\*:?\s*(.*)$', open(f'{R}/videos/{slug}/post.md', encoding='utf8').read(), re.M | re.I)
     if note: sys.exit(f'Left as a draft for the owner, because post.md still has an open question: {note[1]}')
     org, channel = tiktok(); there = posts(org, channel); p = the_draft(text, there)
     if p['text'] != text: sys.exit(f'Left as a draft: its text in Buffer differs from post.md. Run buffer.py text {slug} first.')
-    t = slot(datetime.now(NY), [when(x) for x in there if x['status'] != 'draft' and when(x)])
-    if not t: sys.exit('Left as a draft for the owner: no free posting time is left today, and the facts may be out of date tomorrow.')
+    t = pick(datetime.now(NY), [when(x) for x in there if x['status'] != 'draft' and when(x)])
+    if not t: sys.exit('Left as a draft for the owner: no free posting time is left, and the facts may be out of date later.')
     q = edit(p, mode='customScheduled', dueAt=t.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z'), schedulingType='automatic', saveToDraft=False)
     good = q['status'] == 'scheduled' and q['dueAt'] and when(dict(sentAt=None, dueAt=q['dueAt'])) == t and not q['sharedNow'] and q['text'] == text and q['assets'] and (q['metadata'] or {}).get('isAiGenerated') == AI_LABEL
     if not good:
@@ -121,4 +130,5 @@ if __name__ == '__main__':
     elif len(a) == 2 and a[0] == 'draft': draft(a[1])
     elif len(a) == 2 and a[0] == 'text': retext(a[1])
     elif len(a) == 2 and a[0] == 'schedule': schedule(a[1])
+    elif len(a) == 2 and a[0] == 'breaking': schedule(a[1], rush_slot)
     else: print(__doc__)
