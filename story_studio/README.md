@@ -2,7 +2,11 @@
 
 Funny "Am I the jerk?" cartoon videos for a new TikTok account. Separate from `video_studio/`, which it never touches.
 
-**Status:** step 1, waiting for the owner to pick an art style and an account name.
+**Status:** the owner picked style 15, vinyl toys, on 2026-12-28. Step 2, one full video (`stories/family-photo/`), is waiting for the owner's answer. The style is not locked yet.
+
+- `build.py voice|check|preview|final <story>` makes a video, after `./setup.sh`. `final` takes about half an hour because every frame is drawn in 3D; it can be stopped and run again.
+- `stories/<story>/` holds `script.txt` (who says what), `scenes.js` (what they do), `sfx.txt` (sounds) and `post.md`.
+- `engine/` is the vinyl cast, props, stage, captions and sounds. `cast.json` gives each character a voice and a caption color.
 
 - `styles/` draws the same wedding scene in four styles: `node styles/sheet.js [marker,water,pad,court] [seed]` writes to `styles/out/`. A different seed redraws every line slightly, which is how the line will move in video.
   - `draw.js` hand-drawing core and our own lettering · `pens.js` the four styles · `cast.js` the characters · `scene.js` the scene

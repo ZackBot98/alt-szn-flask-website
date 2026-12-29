@@ -1,0 +1,7 @@
+{
+ "dot":      {"voice":"af_bella",   "speed":1.05, "name":"DOT",         "color":"#ffc531"},
+ "boyd":     {"voice":"am_puck",    "speed":0.95, "name":"BOYD",        "color":"#ff8a4a"},
+ "lorraine": {"voice":"bf_emma",    "speed":1.0, "name":"LORRAINE",    "color":"#ff7fb0"},
+ "walt":     {"voice":"am_onyx",    "speed":0.85, "name":"WALT",        "color":"#a4dc79"},
+ "crumb":    {"voice":"bm_george",  "speed":0.98, "name":"JUDGE CRUMB", "color":"#9fd0ff"}
+}

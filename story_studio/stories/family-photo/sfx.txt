@@ -1,0 +1,37 @@
+# sound | scene | when: start, end, or word#nth | offset seconds | loudness
+ding    | hook    | start        | .02  | .5
+whoosh  | court   | start        | -.12 | .7
+gavel   | court   | order#1      | .06  | 1
+gavel   | court   | order#2      | .06  | 1
+pop     | dinner  | start        | .55  | .8
+pop     | dinner  | cook#1       | .05  | .7
+pop     | dinner  | two#1        | .02  | .7
+pop     | dinner  | days#1       | .05  | .7
+hiss    | dinner  | iron#1       | .10  | .6
+boing   | dinner  | Nobody#1     | -.05 | .5
+munch   | dinner  | delicious#1  | .62  | .9
+whoosh  | post    | posts#1      | -.22 | .7
+ding    | post    | photo#1      | .28  | .6
+pop     | post    | Heart#1      | -.02 | .9
+pop     | post    | Heart#2      | -.02 | .9
+pop     | post    | Heart#3      | -.02 | .9
+whoosh  | photo   | Boyd#1       | -.18 | .5
+whoosh  | photo   | Walt#1       | -.18 | .5
+snore   | photo   | asleep#1     | -.55 | .6
+whoosh  | photo   | pigeon#1     | -.42 | .5
+boing   | photo2  | Me#1         | -.06 | .7
+snip    | craft   | fixed#1      | .28  | .8
+ripple  | craft   | printed#1    | -.08 | .8
+pop     | craft   | glue#1       | -.12 | .9
+whoosh  | craft   | calendar#1   | -.42 | .7
+tada    | craft   | Happy#1      | -.10 | .8
+whoosh  | hall    | start        | -.05 | .5
+boing   | hall    | quadruplets#1| .75  | .4
+dun     | fight   | photo#1      | .42  | .9
+shimmer | flash   | start        | -.05 | .6
+shutter | flash   | ham#1        | .42  | 1
+pop     | oh      | nobody#1     | -.28 | .5
+whoosh  | verdict | start        | -.10 | .5
+ding    | verdict | jerk#1       | -.30 | .6
+gavel   | verdict | end          | .12  | 1
+silence | oh | start | -.35 | 2.15

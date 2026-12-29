@@ -1,0 +1,14 @@
+// Captions, name tags and labels, drawn on top of the finished 3D picture at 30 frames a second.
+import {cl,lerp} from './shapes.js';
+import {pop,smooth} from './stage.js';
+const L2=window.L2,DARK='#2b1b33',up=s=>s.toUpperCase().replace(/[’‘]/g,"'").replace(/[“”"]/g,'').replace(/[—–]/g,'-').replace(/;/g,',');
+export class Overlay{
+ constructor(T,story){this.T=T;this.story=story;const W=T.words;this.chunks=[];let c=null;W.forEach((w,i)=>{const n=c?c.reduce((a,q)=>a+q.w.length+1,0):0,p=W[i-1];if(!c||w.seg!==p.seg||c.length>=4||n+w.w.length>16||/[.!?,]$/.test(p.w)&&n>6||/[.!?]$/.test(p.w))this.chunks.push(c=[]);c.push(w)});this.tags=[];const seen={};for(const g of T.segs)if(!seen[g.who]&&!(story.noTag||[]).includes(g.scene)){seen[g.who]=1;this.tags.push({who:g.who,t0:g.t0+.1,t1:Math.max(g.t0+1.5,Math.min(g.t1+.2,g.t0+2.6)),role:story.roles?.[g.who]})}}
+ text(g,s,x,y,z,o){L2.draw(g,up(s),x,y,z,o.w??z*.17,o)}
+ mid(g,s,x,y,z,o={}){this.text(g,s,x-L2.w(up(s),z,o.ls)/2,y,z,o)}
+ captions(g,t){let i=-1;const C=this.chunks;for(let k=0;k<C.length;k++)if(t>=C[k][0].t0-.1)i=k;if(i<0)return;const ch=C[i];if(t>ch[ch.length-1].t1+.4)return;const who=this.T.segs[ch[0].seg].who,col=this.T.cast[who].color,z0=78,ls=.2,sp=.46*z0,ws=ch.map(w=>L2.w(up(w.w),z0,ls)),tot=ws.reduce((a,b)=>a+b,0)+sp*(ch.length-1),k=Math.min(1,800/tot)*lerp(.86,1,pop((t-ch[0].t0+.1)/.18));g.save();g.translate(515,1440);g.scale(k,k);for(const only of [true,false]){let x=-tot/2;ch.forEach((w,j)=>{const on=t>=w.t0-.07,now=on&&(j===ch.length-1||t<ch[j+1].t0-.07);L2.draw(g,up(w.w),x,-z0/2-(now?5:0),z0,14.5,{o:only?DARK:null,ow:23,sh:only?8:0,only,c:now?col:'#fffdf8',ls});x+=ws[j]+sp})}g.restore()}
+ tag(g,t){for(const q of this.tags){if(t<q.t0||t>q.t1)continue;const c=this.T.cast[q.who],p=pop((t-q.t0)/.28)*(1-smooth((t-q.t1+.16)/.16)),a=up(c.name),b=q.role?up(q.role):'',za=50,zb=30,w=Math.max(L2.w(a,za),b?L2.w(b,zb):0)+64,h=b?122:88;if(p<=.01)continue;g.save();g.translate(84+w/2,1286);g.scale(p,p);g.rotate(-.025);g.fillStyle=DARK;g.beginPath();g.roundRect(-w/2,-h/2+7,w,h,26);g.fill();g.fillStyle=c.color;g.beginPath();g.roundRect(-w/2,-h/2,w,h,26);g.fill();this.mid(g,a,0,-h/2+20,za,{c:DARK,w:9});if(b)this.mid(g,b,0,-h/2+82,zb,{c:DARK,w:5});g.restore()}}
+ label(g,s,x,y,o={}){const z=o.z??46,w=L2.w(up(s),z)+60,h=z+44,p=o.p??1;if(p<=.01)return;g.save();g.translate(x,y);g.scale(p,p);g.rotate(o.r??0);g.fillStyle=DARK;g.beginPath();g.roundRect(-w/2,-h/2+7,w,h,24);g.fill();g.fillStyle=o.bg??'#fffdf8';g.beginPath();g.roundRect(-w/2,-h/2,w,h,24);g.fill();this.mid(g,s,0,-z/2,z,{c:o.c??DARK,w:z*.18});g.restore()}
+ flash(g,t,t0,d=.4){const a=t<t0?0:1-(t-t0)/d;if(a>0){g.fillStyle=`rgba(255,255,255,${Math.min(1,a*1.3)})`;g.fillRect(0,0,1080,1920)}}
+ draw(g,t,scene,L){this.story.scenes[scene].over?.(this,g,t,L);this.tag(g,t);this.captions(g,t)}
+}

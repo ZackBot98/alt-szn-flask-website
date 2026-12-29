@@ -1,0 +1,21 @@
+# scene | speaker | gap after, seconds | text.  Use {shown=spoken} when the caption should differ from the voice.
+hook    | dot      | .55 | Am I the jerk for gluing my own face onto everyone in our family photo?
+court   | crumb    | .40 | Order! Order in the cake! Explain yourself, Dot.
+dinner  | dot      | .12 | So I host the big family dinner. I cook for two days. I iron the napkins. Nobody irons napkins!
+dinner  | boyd     | .75 | They were delicious.
+post    | dot      | .15 | Next morning, my mother-in-law posts the family photo.
+post    | lorraine | .35 | The whole family! Heart. Heart. Heart.
+photo   | dot      | .15 | The whole family? Boyd is in it. Walt is in it, asleep. There's a pigeon in it!
+photo   | crumb    | .70 | I was invited.
+photo2  | dot      | .45 | You know who's not in it? Me!
+craft   | dot      | .30 | So I fixed it. I printed my face {48=forty-eight} times. I bought a glue stick. And I made everyone a calendar.
+craft   | dot      | .70 | Happy New Year!
+hall    | lorraine | .35 | That is hanging in my hallway! My book club asked about the quadruplets!
+hall    | walt     | .85 | I have never looked better.
+fight   | dot      | .45 | You left me out, Lorraine. At my own dinner!
+fight   | lorraine | .90 | Dot. Darling. Who do you think took the photo?
+flash   | dot      | .95 | Okay, everybody squeeze in! Say ham!
+oh      | dot      | .80 | Oh.
+oh      | dot      | .55 | Well, nobody offered to switch!
+verdict | crumb    | .30 | So. She took the photo. And nobody offered to switch.
+verdict | crumb    | 1.6 | Who's the jerk? Vote in the comments.
