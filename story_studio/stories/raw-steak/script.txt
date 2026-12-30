@@ -1,0 +1,19 @@
+# scene | speaker | gap after, seconds | text.  Use {shown=spoken} when the caption should differ from the voice.
+hook    | walt     | .50 | Am I the jerk for giving my brother a raw steak for Secret Santa?
+rules   | walt     | .40 | Every year, my family does Secret Santa. Eight people. Twenty-five dollar limit. Very strict.
+pick    | walt     | .35 | I get my brother. And I notice he is really into cooking steak.
+buy     | walt     | .55 | So I spend the whole twenty-five on one beautiful, raw, T-bone.
+open    | boyd     | .30 | Is this... meat?
+open    | walt     | .70 | It is your steak.
+react   | walt     | .20 | He looks crushed. Everyone says it's a terrible gift.
+react   | lorraine | .45 | It's leaking on the carpet!
+inlaw   | walt     | .15 | Everyone except my brother-in-law.
+inlaw   | milo     | .45 | I would have loved a steak.
+mom     | nana     | .30 | He was expecting something substantial. You let him down.
+mom     | walt     | .60 | It was a T-bone.
+mug     | walt     | .60 | I got a book about watches. Mom got a mug. A mug! But mine was the bad gift.
+freeze  | boyd     | .25 | I will never eat that steak.
+freeze  | walt     | .55 | It may still be in my parents' freezer.
+now     | walt     | 1.1 | That was last year. It still comes up at every family gathering. And if anyone says the word steak...
+now     | walt     | .60 | They all look at me.
+verdict | walt     | 1.9 | So, who's the jerk? Vote in the comments.

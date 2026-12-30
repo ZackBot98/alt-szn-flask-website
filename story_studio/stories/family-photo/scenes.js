@@ -11,7 +11,7 @@ function family(k,n=0,o={}){const y=o.y??-.15,q=o.q??1,z=o.z??0,X=o.x??0,P=(id,a
  k.use('turkey','turkey',{x:X+.75*q,y,z:z+.9*q,s:.86*q,ry:-.1});}
 const bubble=(O,g,s,x,y,w,z,c,o={})=>{const h=z+58;g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,44);g.fill();O.mid(g,s,x+w/2,y+29,z,{c:o.c??'#2b1b33',w:z*.17})};
 const page=(O,g,w,h,who,col)=>{g.fillStyle='#fffdf8';g.fillRect(0,0,w,h);g.fillStyle=col;g.fillRect(0,0,w,210);O.mid(g,who,w/2,72,78,{c:'#2b1b33',w:13})};
-export const story={
+export const story={based:'dinner',
  roles:{dot:'his wife',boyd:'the host',lorraine:'his sister',walt:'his brother'},noTag:['hook'],
  async prep(k,clear){const O=k.O,X=k.S.texs;
   // 1. the family pictures, three of them
@@ -47,8 +47,7 @@ export const story={
      const tired=k.smooth((t-k.at('two')+.05)/.3);k.place('dot',{x:-1.42,y:1.5,z:-1.15,s:.92,ry:.1,mood:'happy',mood2:'worried',mk:1-tired,armL:c>.5?'up':'front',armR:c>.5?'front':'front',aimR:c>.5?[0,.25*Math.abs(Math.sin(t*11)),0]:null,look:.5*(1-c),looky:.15,lean:.05*c*Math.sin(t*9)});if(tired>.5&&v<.6)k.on('dot',k.use('sweat','sweat'),[1.0,2.7-.3*((t*1.2)%1),1.0],{s:1.1});
      k.place('boyd',{x:1.4,y:1.4,z:-1.2,s:.86,ry:-.1,mood:'happy',armL:v>.5?'wide':'front',armR:v>.5?'up':'hip',aimR:v>.5?[.12*Math.sin(t*13),0,0]:null,look:-.5*c});
      k.shot({at:[k.lerp(0,-1.0,c),k.lerp(3.35,3.3,c),0],h:k.lerp(k.lerp(11.9,11.3,k.smooth(L/2)),8.4,c),pitch:.11,up:.43})}
-    else{const q=t-s1,sh=k.smooth((t-k.at('nothing')+.1)/.2);k.place('walt',{s:1,ry:.05*Math.sin(t*1.1),mood:'flat',armL:'front',armL2:'wide',armR:'front',armR2:'wide',ak:1-sh,lean:.015*Math.sin(t*1.4),tip:.03});k.shot({at:[0,3.85,0],h:k.lerp(9.4,8.0,q/2.8),pitch:.03,up:.43})}},
-   over(O,g,t){if(t>O.k.seg(0).t0+3.7)return;O.mid(g,'BASED ON A REAL DILEMMA. NAMES,',515,190,33,{c:'#2b1b33',w:5.6});O.mid(g,'DIALOGUE AND JOKES ARE MADE UP.',515,242,33,{c:'#2b1b33',w:5.6})}},
+    else{const q=t-s1,sh=k.smooth((t-k.at('nothing')+.1)/.2);k.place('walt',{s:1,ry:.05*Math.sin(t*1.1),mood:'flat',armL:'front',armL2:'wide',armR:'front',armR2:'wide',ak:1-sh,lean:.015*Math.sin(t*1.4),tip:.03});k.shot({at:[0,3.85,0],h:k.lerp(9.4,8.0,q/2.8),pitch:.03,up:.43})}}},
   // ---- the neighbor at the door. We are the neighbor ----
   door:{at(k,t,L){const bell=k.at('neighbor')-.1,cut=k.at('So')-.12;
     if(t<cut){k.set('peach');const u=k.smooth((t-bell)/.2),j=.22*Math.max(0,Math.sin(Math.min(1,Math.max(0,(t-bell)/.3))*PI));k.use('table','table',{z:.3});k.use('plates','plates',{x:.1,y:1.78,z:1.0,s:.85});k.use('pie','pie1',{x:-2.3,y:1.78,z:.9,s:.7});k.use('pie','pie2',{x:2.3,y:1.78,z:.9,s:.7});k.place('dot',{x:-1.42,y:1.5+j*.7,z:-1.15,s:.92,ry:.1+.2*u,mood:'calm',mood2:'shocked',mk:1-u,armL:'front',armR:'front',look:.8*u,looky:.9*u,eyeK:1+.05*u});k.place('boyd',{x:1.4,y:1.4+j,z:-1.2,s:.86,ry:-.1+.25*u,mood:'happy',armL:'front',armR:t>bell+.35?'up':'front',look:.8*u,looky:.9*u});k.shot({at:[0,3.35,0],h:k.lerp(11.3,10.9,L/2.4),pitch:.11,up:.43});return}

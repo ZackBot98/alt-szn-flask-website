@@ -58,7 +58,7 @@ def voice(s):
     print(f'{s}: {dur:.1f}s, {len(W)} words');[print(f"  {g['t0']:6.2f} {g['scene']:8}{g['who']:9} {g['text']}") for g in G]
 def heard(path): return ' '.join(x.text.strip() for x in whisper().transcribe(np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',path,'-ar','16000','-ac','1','-f','f32le','-'],capture_output=True,check=True).stdout,np.float32),language='en',beam_size=5)[0])
 def check(s,path=None):
-    h=heard(path or P(s,'voice.wav'));d=json.load(open(P(s,'timing.json')));n=lambda x:[y for y in map(clean,re.sub(r'-',' ',x).split()) if y];A,B=n(' '.join(w['w'] for w in d['words'])),n(h);print('  heard:',h);bad=0
+    h=heard(path or P(s,'voice.wav'));d=json.load(open(P(s,'timing.json')));NUM={'20':'twenty','25':'twenty five','2':'two','3':'three','4':'four','8':'eight'};n=lambda x:[y for z in map(clean,re.sub(r'\$25','25 dollar',x).replace('-',' ').split()) if z for y in NUM.get(z,z).split()];A,B=n(' '.join(w['w'] for w in d['words'])),n(h);print('  heard:',h);bad=0
     for op,i,j,k,l in difflib.SequenceMatcher(None,A,B,autojunk=False).get_opcodes():
         if op!='equal': bad+=1;print('  differs: script',A[i:j],'heard',B[k:l])
     print('  every word heard as written' if not bad else f'  {bad} places to look at')
@@ -67,7 +67,7 @@ def when(d,scene,w):
     if not S: sys.exit(f'sfx.txt: no scene {scene}')
     if w=='start': return S[0]['t0']
     if w=='end': return S[-1]['t1']
-    a,n=(w.split('#')+['1'])[:2];q=[x for x in d['words'] if d['segs'][x['seg']]['scene']==scene and clean(x['w'])==clean(a)]
+    a,n=(w.split('#')+['1'])[:2];q=[x for x in d['words'] if d['segs'][x['seg']]['scene']==scene and (clean(x['w'])==clean(a) or clean(a) in map(clean,x['w'].split('-')))]
     if len(q)<int(n): sys.exit(f'sfx.txt: "{w}" is not said in {scene}')
     return q[int(n)-1]['t0']
 def mix(s):

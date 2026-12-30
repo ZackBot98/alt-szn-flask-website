@@ -15,7 +15,7 @@ export class Director{
    hold(id,hand,p,o={}){const q=D.S.toy(id);D.follow.push(()=>{q.pose();const h=q['hand'+hand];q.sq.updateWorldMatrix(true,false);const v=V(h[0]+(o.x??0),h[1]+(o.y??0),h[2]+(o.z??0)).applyMatrix4(q.sq.matrixWorld);p.position.copy(v);p.quaternion.copy(q.sq.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx??0,o.ry??0,o.rz??0)));p.scale.setScalar((o.s??1)*q.st.s)});return p},
    shot:o=>D.S.shot(o),set:c=>D.S.set(c),
    // absolute time a word starts in this scene: k.at('photo') or k.at('order',2)
-   at(w,n=1){const c=x=>x.toLowerCase().replace(/[^a-z0-9]/g,''),q=D.cur.words.filter(x=>c(x.w)===c(w))[n-1];if(!q)throw Error(`no word "${w}" #${n} in ${D.cur.id}`);return q.t0},
+   at(w,n=1){const c=x=>x.toLowerCase().replace(/[^a-z0-9]/g,''),q=D.cur.words.filter(x=>c(x.w)===c(w)||(x.w.includes('-')&&x.w.split('-').some(y=>c(y)===c(w))))[n-1];if(!q)throw Error(`no word "${w}" #${n} in ${D.cur.id}`);return q.t0},
    seg:i=>D.cur.segs[i],
    canvas(name,w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return D.S.texs[name]=t},
    snap:(n,w,h,o)=>{D.run();return D.S.snap(n,w,h,o)},O:this.O};this.O.k=this.k;this.follow=[]}

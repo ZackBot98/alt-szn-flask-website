@@ -1,0 +1,16 @@
+# scene | speaker | gap after, seconds | text.  Use {shown=spoken} when the caption should differ from the voice.
+hook    | boyd     | .50 | Am I the jerk for cutting my roommate off from the toilet paper?
+setup   | boyd     | .45 | Four of us share one small apartment. I handle the rent, the bills, and the stuff we all use. Toilet paper, hand soap, detergent. Everyone pays me back. Twenty bucks a month, tops!
+quit    | boyd     | .30 | Then one day, my roommate makes an announcement.
+quit    | walt     | .60 | I will no longer be contributing to the supplies.
+why     | boyd     | .20 | What? Why?
+why     | walt     | .50 | There is a lack of transparency.
+list    | boyd     | .50 | It's toilet paper! I have always told everyone exactly what's on the list!
+afford  | boyd     | .20 | So then he gives me a new reason.
+afford  | walt     | .50 | Also, I can't afford it.
+rule    | boyd     | .45 | Okay! Fine! But that's the rule for everybody. If you stop paying, you stop using it.
+hoard   | walt     | 1.7 | I will keep using what's here, until it runs out.
+rolls   | dot      | .25 | To be fair, he did bring a few rolls when he moved in.
+rolls   | walt     | .55 | You're welcome.
+space   | boyd     | .60 | And he can't just keep his own pile. There's no room! We split every shelf four ways, and we have two shared bathrooms!
+verdict | boyd     | 2.9 | So, who's the jerk? Vote in the comments.

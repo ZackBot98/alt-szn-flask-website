@@ -1,6 +1,8 @@
 {
- "dot":      {"voice":"af_bella",   "speed":1.05, "name":"DOT",         "color":"#ffc531"},
- "boyd":     {"voice":"am_puck",    "speed":0.95, "name":"BOYD",        "color":"#ff8a4a"},
- "lorraine": {"voice":"bf_emma",    "speed":1.0, "name":"LORRAINE",    "color":"#ff7fb0"},
- "walt":     {"voice":"am_onyx",    "speed":0.85, "name":"WALT",        "color":"#a4dc79"}
+ "dot":      {"voice":"af_bella",    "speed":1.05, "name":"DOT",      "color":"#ffc531"},
+ "boyd":     {"voice":"am_puck",     "speed":0.95, "name":"BOYD",     "color":"#ff8a4a"},
+ "lorraine": {"voice":"bf_emma",     "speed":1.0,  "name":"LORRAINE", "color":"#ff7fb0"},
+ "walt":     {"voice":"am_onyx",     "speed":0.92, "name":"WALT",     "color":"#a4dc79"},
+ "milo":     {"voice":"am_michael",  "speed":1.03, "name":"MILO",     "color":"#8fe3e8"},
+ "nana":     {"voice":"bf_isabella", "speed":0.95, "name":"NANA",     "color":"#cdb8f5"}
 }

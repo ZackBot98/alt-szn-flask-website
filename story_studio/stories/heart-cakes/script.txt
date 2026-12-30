@@ -1,0 +1,16 @@
+# scene | speaker | gap after, seconds | text.  Use {shown=spoken} when the caption should differ from the voice.
+hook    | milo     | .50 | Am I the jerk for bringing bloody heart cakes to a Halloween party?
+eyes    | milo     | .45 | My boyfriend's friend throws this party every year, and I'm in charge of dessert. Last year, I made eyeballs. Everybody loved my eyeballs!
+ask     | milo     | .20 | So this year, I make chocolate cakes that look like real human hearts. And I asked first!
+ask     | lorraine | .45 | Oh, yes! Bring them!
+party   | milo     | .20 | At the party, the regulars are thrilled.
+party   | walt     | .55 | I will have the left ventricle.
+new     | milo     | .50 | But there are new people this year. One takes a look, and leaves the room.
+yell    | dot      | 1.3 | You upset my friend! You ruined the whole party! You absolute...
+sorry   | milo     | .20 | I say sorry. I tell them it's a tradition, and the host said yes.
+sorry   | lorraine | .55 | I said yes to cake. I did not say yes to blood.
+looks   | milo     | .50 | Now I'm getting dirty looks from everybody. So I go home early.
+next    | milo     | .20 | Next day, my boyfriend says, drop the scary cakes, and give everyone a real apology.
+next    | boyd     | .40 | A real one, Milo.
+cold    | milo     | .80 | I said no. I don't think I did anything wrong. And now they're all giving me the cold shoulder.
+verdict | milo     | 1.9 | So, who's the jerk? Vote in the comments.

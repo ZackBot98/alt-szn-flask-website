@@ -47,6 +47,29 @@ def buzz():
     o=np.zeros(int(.8*SR))
     for s_ in (0,.36): t=tt(.26);x=np.tanh(3*np.sin(2*np.pi*165*t))*np.sin(np.pi*np.clip(t/.26,0,1))**.5*.35;k=int(s_*SR);o[k:k+len(x)]+=x
     return o
+def drip(): t=tt(.14);return sweep(t,620,1750,.05)*env(t,.002,.03)*.6
+def jingle():
+    o=np.zeros(int(1.3*SR))
+    for i,at in enumerate((0,.16,.32,.48,.64)): t=tt(.5);x=sum(np.sin(2*np.pi*f*t)*np.exp(-t/.09) for f in(4186,5274,6272,7040))*.09*(1 if i%2==0 else .6);k=int(at*SR);o[k:k+len(x)]+=x
+    return o
+def choir():
+    t=tt(2.6);o=np.zeros(len(t))
+    for f in(261.6,329.6,392,523.3): 
+        for d in(-.004,0,.005): o+=np.sin(2*np.pi*f*(1+d)*t+2.2*np.sin(2*np.pi*5*t))*.05+np.sin(4*np.pi*f*(1+d)*t)*.02
+    return o*np.minimum(1,t/.35)*np.minimum(1,(2.6-t)/.9)
+def womp():
+    o=np.zeros(int(1.5*SR))
+    for i,(f,d) in enumerate(((233,.32),(207.7,.32),(185,.75))): t=tt(d);x=np.tanh(1.6*sum(np.sin(2*np.pi*f*h*t+(.25*np.sin(2*np.pi*6*t) if i==2 else 0))/h for h in(1,2,3,4)))*np.minimum(1,t/.03)*np.minimum(1,(d-t)/.12)*.3;k=int(i*.34*SR);o[k:k+len(x)]+=x
+    return o
+def scratch():
+    t=tt(.42);p=t/.42;n=band(noise(len(t),77),500,5200);return n*np.abs(np.sin(np.pi*(p*2.2)**1.4))*(1-p)**.4*1.0
+def bleep(): t=tt(1.05);return np.sin(2*np.pi*1000*t)*np.minimum(1,t/.004)*np.minimum(1,(1.05-t)/.004)*.42
+def spooky():
+    o=np.zeros(int(2.2*SR))
+    for i,f in enumerate((440,415.3,440,349.2,311.1)): x=mallet(f,.9)*.4;k=int(i*.21*SR);o[k:k+len(x)]+=x
+    return o
+def brr():
+    t=tt(1.2);return band(noise(len(t),91),350,1500)*np.sin(np.pi*t/1.2)**1.2*(.6+.4*np.sin(2*np.pi*.9*t))*.8
 def shutter():
     o=np.zeros(int(.3*SR))
     for s,a in ((0,1),(.09,.8)): t=tt(.07);x=band(noise(len(t),41),1200,8000)*env(t,.001,.012)*1.4*a;k=int(s*SR);o[k:k+len(x)]+=x
