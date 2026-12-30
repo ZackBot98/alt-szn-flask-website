@@ -4,6 +4,10 @@ Funny "Am I the jerk?" cartoon videos for a new TikTok account. Separate from `v
 
 **Status:** the owner picked style 15, vinyl toys, on 2026-12-28. Step 2, one full video (`stories/family-photo/`), was remade on 2026-12-30 to follow the post closely, then again without the judge, and is waiting for the owner's answer. The style is not locked yet.
 
+Three more videos were made on 2026-12-30 so the owner can judge the show: `raw-steak`, `heart-cakes`, `toilet-paper`. New regular: Milo. Quiet extra: Bea.
+
+**To do before the style is locked:** a single raised finger can look rude in a freeze-frame, so give the pointing hand a thumb (`engine/cast.js`, arm `point`) and redraw the shots in `family-photo` that use it.
+
 **Read `STORY_RULES.md` before writing any story:** stay true to the post.
 
 - `build.py voice|check|preview|final <story>` makes a video, after `./setup.sh`. `final` takes about half an hour because every frame is drawn in 3D; it can be stopped and run again.

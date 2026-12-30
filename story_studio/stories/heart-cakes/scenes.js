@@ -19,7 +19,7 @@ export const story={based:'eyes',
   // ---- this year, and he asked first ----
   ask:{at(k,t,L){const s1=k.seg(1).t0-.12,r=k.at('real')-.15,a=k.at('And')-.1;
     if(t<a){k.set('butter');const z=k.smooth((t-r)/.35),b=t>r?.06*Math.max(0,Math.sin((t-r)*7)):0;k.use('table','table',{z:.6});k.place('milo',{x:-.95,y:1.15,z:-1.0,s:1.05,ry:.12,mood:'happy',armL:'front',armR:'up',aimR:[-.1,.2*Math.sin(t*9)*(1-z),.2],looky:-.5,look:.2,lean:.03*Math.sin(t*4)});wear(k,'milo','chef',[0,4.0,0],1.15,.08);k.use('heartcake','cake1',{x:.95,y:1.78,z:1.0,s:.85*(1+b)*k.pop((L-.9)/.35),ry:.3*Math.sin(t*1.4)});k.use('heartcake','cake2',{x:-2.6,y:1.78,z:1.2,s:.5*k.pop((L-1.25)/.35),ry:.3});k.use('heartcake','cake3',{x:2.55,y:1.78,z:1.2,s:.5*k.pop((L-1.6)/.35),ry:-.2});k.shot({at:[k.lerp(0,.25,z),k.lerp(3.7,3.25,z),0],h:k.lerp(k.lerp(11.2,10.6,L/3),8.3,z),pitch:.08,up:.44})}
-    else if(t<s1){k.set('butter');k.place('milo',{s:1.12,mood:'smug',armL:'hip',armR:'point',aimR:[-.35,.45,-.1]});k.shot({at:[0,2.75,0],h:k.lerp(7.6,7.0,(t-a)/1),pitch:.03,up:.45})}
+    else if(t<s1){k.set('butter');k.place('milo',{s:1.12,mood:'smug',armL:'hip',armR:'chest'});k.shot({at:[0,2.75,0],h:k.lerp(7.6,7.0,(t-a)/1),pitch:.03,up:.45})}
     else{k.set('pink');k.place('lorraine',{x:-.2,s:1,mood:'happy',armL:'cheek',armR:'up',lean:.05*Math.sin(t*6),hop:.08*Math.abs(Math.sin(t*7))});k.shot({at:[-.1,3.45,0],h:k.lerp(8.8,8.2,(t-s1)/1.6),pitch:.04,up:.44})}}},
   // ---- the party ----
   party:{at(k,t,L){k.set('peach');const s1=k.seg(1).t0-.14;
