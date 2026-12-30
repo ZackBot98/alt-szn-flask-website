@@ -25,4 +25,4 @@
 
 **Left out:** the couple also called their daughter and her boyfriend upstairs; a second neighbor was at the dinner; there were more relatives than the four shown.
 
-**Ours:** the names, all dialogue, the turkey being in the photo, "as requested", "take two pies", and Judge Crumb. Who exactly was in the photos is not reported beyond "the relatives", so nobody is named out loud.
+**Ours:** the names, all dialogue, the turkey being in the photo, "as requested", "take two pies". Who exactly was in the photos is not reported beyond "the relatives", so nobody is named out loud.

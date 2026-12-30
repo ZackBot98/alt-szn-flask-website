@@ -2,7 +2,7 @@
 
 Funny "Am I the jerk?" cartoon videos for a new TikTok account. Separate from `video_studio/`, which it never touches.
 
-**Status:** the owner picked style 15, vinyl toys, on 2026-12-28. Step 2, one full video (`stories/family-photo/`), was remade on 2026-12-30 to follow the post closely and is waiting for the owner's answer. The style is not locked yet.
+**Status:** the owner picked style 15, vinyl toys, on 2026-12-28. Step 2, one full video (`stories/family-photo/`), was remade on 2026-12-30 to follow the post closely, then again without the judge, and is waiting for the owner's answer. The style is not locked yet.
 
 **Read `STORY_RULES.md` before writing any story:** stay true to the post.
 
@@ -16,4 +16,4 @@ Funny "Am I the jerk?" cartoon videos for a new TikTok account. Separate from `v
 - `styles/three/` four real 3D looks, numbers 13 to 16 (movie, clay, vinyl, felt): `styles/three/setup.sh` once, then `node styles/three/shot.js [names] [passes] [scale]`. Mouths are real openings that can change shape. `time.js` measures seconds per video frame. Measured 2026-12-28 at 6 passes, scale 0.667: 3 to 5 s a frame with two or three characters, 6 to 8 s with all five, so a 75-second video at 12 drawings a second takes about 1 to 2 hours to draw. The flat styles take 0.1 to 3 s.
 - `inbox.md` the owner's pasted dilemmas, summarized.
 
-The cast plays different parts in each story: **Judge Crumb** (pigeon in a powdered wig, the host), **Dot** (tiny, big curls, always sure she is right), **Boyd** (did it, would do it again), **Lorraine** (a gasp for every occasion), **Walt** (slow, tall, mostly moustache). All are original.
+The cast plays different parts in each story: **Dot** (tiny, big curls, always sure she is right), **Boyd** (did it, would do it again), **Lorraine** (a gasp for every occasion), **Walt** (slow, tall, mostly moustache). All are original.

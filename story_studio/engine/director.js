@@ -26,5 +26,5 @@ export class Director{
  live(t){const T=this.T,i=Math.min(T.mouth.length-1,Math.round(t*30)),sp=T.segs.find(s=>t>=s.t0-.03&&t<=s.t1+.08),m=T.mouth[i]||[0,.5,0];for(const q of Object.values(this.S.toys)){if(!q.root.visible)continue;const s=q.st,n=q.id.charCodeAt(0)+q.id.length;s.t=t;if(!s.still){s.sy*=1+.007*Math.sin(t*2.3+n);const u=(t+n*.77)%3.4;s.blink=Math.max(s.blink,u<.15?1-Math.abs(u-.07)/.08:0)}if(sp&&sp.who===q.id&&!s.mute){s.open=Math.max(s.open,cl(m[0]*1.4));s.wide=m[1];s.round=m[2];const a=m[0]*s.talk;s.sy*=1+.028*a;s.sx*=1-.012*a;s.lean+=.018*Math.sin(t*5.1)*s.talk;s.hop+=.05*a}}}
  build(t){const s=this.cur=this.sceneAt(t);this.follow=[];this.S.begin();this.story.scenes[s.id].at(this.k,t,t-s.t0);this.live(t);this.run();return s}
  shot(t,over){const s=this.build(t),c=this.S.draw();if(!over)return c.toDataURL('image/jpeg',.95).slice(23);g.imageSmoothingQuality='high';g.drawImage(c,0,0,1080,1920);this.O.draw(g,t,s.id,t-s.t0);return cv.toDataURL('image/jpeg',.9).slice(23)}
- compose(t,img){const s=this.sceneAt(t);g.imageSmoothingQuality='high';g.drawImage(img,0,0,1080,1920);this.cur=s;this.O.draw(g,t,s.id,t-s.t0);return cv}
+ compose(t,img,tp=t){const s=this.sceneAt(tp);g.imageSmoothingQuality='high';g.drawImage(img,0,0,1080,1920);this.cur=s;this.O.draw(g,t,s.id,t-s.t0);return cv}
 }

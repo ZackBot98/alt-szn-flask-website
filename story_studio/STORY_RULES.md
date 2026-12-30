@@ -14,7 +14,8 @@ The owner's rule, 2026-12-30: **stay true to the post.** Do not stray from its c
 
 **Ours to invent**
 - the dialogue, jokes, faces and staging, as long as no joke changes who did what or who looks guilty
-- Judge Crumb, who opens and closes the show and takes no side
+
+**No judge, host or narrator from outside the story** (the owner, 2026-12-30). The person whose story it is tells it, asks "Am I the jerk?" first and "Who's the jerk? Vote in the comments." last.
 
 **Never invent** a new event, a revenge plan, a twist, a motive or an apology. The twist is the most surprising thing that was really reported. If the report does not say something, the video does not claim it.
 

@@ -1,8 +1,5 @@
 # sound | scene | when: start, end, or word#nth | offset seconds | loudness
 ding    | hook    | start        | .02  | .5
-whoosh  | court   | start        | -.12 | .7
-gavel   | court   | order#1      | .06  | 1
-gavel   | court   | order#2      | .06  | 1
 pop     | dinner  | host#1       | -.05 | .8
 pop     | dinner  | cooks#1      | .02  | .7
 pop     | dinner  | two#1        | .02  | .7
@@ -12,7 +9,7 @@ pop     | dinner  | days#1       | .36  | .6
 whoosh  | dinner  | brought#1    | -.35 | .5
 bell    | door    | neighbor#1   | -.12 | .7
 whoosh  | door    | So#1         | -.10 | .7
-pop     | door    | two#1        | -.08 | .8
+pop     | door    | pies#1       | .34  | .5
 whoosh  | split   | Family#1     | -.28 | .6
 shutter | split   | turkey#1     | .42  | 1
 shutter | split   | Nobody#1     | .18  | .9
@@ -26,16 +23,15 @@ whoosh  | photo   | turkey#1     | -.42 | .5
 ding    | photo   | turkey#1     | .02  | .5
 boing   | photo   | Us#1         | -.06 | .7
 ripple  | chat    | laugh#1      | -.10 | .6
-pop     | chat    | Good#1       | -.12 | .8
-pop     | chat    | Good#1       | .06  | .8
-pop     | chat    | Good#1       | .24  | .8
+pop     | chat    | Good#1       | -.12 | .45
+pop     | chat    | Good#1       | .06  | .45
+pop     | chat    | Good#1       | .24  | .45
 shimmer | chat    | AI#1         | -.10 | .5
 dun     | chat    | end          | .16  | .9
 pop     | fix     | And#1        | -.18 | .8
 buzz    | hurt    | start        | .10  | .4
 buzz    | hurt    | talked#1     | .10  | .4
 buzz    | hurt    | end          | .05  | .4
-whoosh  | verdict | start        | -.10 | .5
-ding    | verdict | jerk#1       | -.30 | .6
-gavel   | verdict | end          | .12  | 1
+ding    | verdict | start        | .02  | .5
+boing   | verdict | Vote#1       | -.05 | .4
 silence | hurt    | But#1        | -.20 | 4.6

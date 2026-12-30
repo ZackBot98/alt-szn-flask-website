@@ -12,7 +12,7 @@ function family(k,n=0,o={}){const y=o.y??-.15,q=o.q??1,z=o.z??0,X=o.x??0,P=(id,a
 const bubble=(O,g,s,x,y,w,z,c,o={})=>{const h=z+58;g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,44);g.fill();O.mid(g,s,x+w/2,y+29,z,{c:o.c??'#2b1b33',w:z*.17})};
 const page=(O,g,w,h,who,col)=>{g.fillStyle='#fffdf8';g.fillRect(0,0,w,h);g.fillStyle=col;g.fillRect(0,0,w,210);O.mid(g,who,w/2,72,78,{c:'#2b1b33',w:13})};
 export const story={
- roles:{crumb:'also a pigeon',dot:'his wife',boyd:'the host',lorraine:'his sister',walt:'his brother'},noTag:['hook'],
+ roles:{dot:'his wife',boyd:'the host',lorraine:'his sister',walt:'his brother'},noTag:['hook'],
  async prep(k,clear){const O=k.O,X=k.S.texs;
   // 1. the family pictures, three of them
   const cam=(d=0)=>k.shot({at:[-.05+d,2.95,0],h:7.9,pitch:.07,up:.5});
@@ -40,13 +40,6 @@ export const story={
     k.use('stool','stool',{x:-1.75,y:-.15,z:1.3,s:.9});k.place('boyd',{x:-1.75,y:.62,z:1.3,ry:.2,s:.78,mood:'worried',mood2:'flat',mk:1-k.smooth((t-f)/.3),armR:'point',aimR:[-.05,1.05+.08*Math.sin(t*7),-.75],armL:'hip',look:.6*k.smooth((t-f)/.3),looky:.6*k.smooth((t-f)/.3),lean:.03*Math.sin(t*3.1)});
     k.use('stool','stool2',{x:1.95,y:-.15,z:1.2,s:.8});k.place('dot',{x:1.95,y:.53,z:1.2,ry:-.22,s:.72,mood:'angry',armL:'hip',armR:'hip',look:-.6,looky:.9,lean:.02*Math.sin(t*2.6)});
     k.shot({at:[0,4.35,0],h:k.lerp(13.1,12.7,z),pitch:.04,up:.44})}},
-  // ---- court ----
-  court:{at(k,t,L){k.set('mint');const h1=k.at('Order',1)+.06,h2=k.at('Order',2)+.06,sw=h=>t<h-.22?0:t<h?k.smooth((t-h+.22)/.22):Math.max(0,1-(t-h)/.25),s=Math.max(sw(h1),sw(h2)),up=k.smooth((L+.2)/.2),b=Math.max(k.hit(t,h1,.3),k.hit(t,h2,.3)),e=k.at('From'),v=k.smooth((t-e+.25)/.45);
-    k.use('cake','cake',{y:-.15,z:-.55,s:[.9,.9*(1-.05*b),.9]});k.place('crumb',{y:2.16*(1-.05*b)-.02,z:-.55,s:1.1,ry:.12+.3*v,mood:'angry',armL:'high',armL2:'front',ak:1-s,aimL:[-.35,-.1*s,.1],swing:-.5+1.6*s,armR:v>.5?'point':'hip',look:.9*v,looky:-.5*v});
-    if(b>.35)k.use('boom','boom',{x:-1.05,y:3.6,z:1.0,s:.5+.5*(1-b)});
-    if(t>e-.3)k.place('boyd',{x:1.45,z:1.7,ry:-.35,s:.82*Math.max(.05,k.pop((t-e+.35)/.4)),mood:'worried',look:-.8,looky:.9,armL:'front',armR:'down'});
-    k.shot({at:[.1*v,k.lerp(3.95,3.1,v),0],h:k.lerp(8.6,11.0,v),pitch:.06,yaw:-.05,up:.42,roll:.012*b*Math.sin(t*90)})},
-   over(O,g){O.mid(g,'BASED ON A REAL DILEMMA. NAMES,',515,190,33,{c:'#2b1b33',w:5.6});O.mid(g,'DIALOGUE AND JOKES ARE MADE UP.',515,242,33,{c:'#2b1b33',w:5.6})}},
   // ---- hosting ----
   dinner:{at(k,t,L){k.set('peach');const s1=k.seg(1).t0-.14;
     if(t<s1){const p=(w,n=1,d=0)=>k.pop((t-k.at(w,n)-d)/.35),ck=k.at('cooks')-.15,ev=k.at('And',2)-.1,c=k.smooth((t-ck)/.35)*(1-k.smooth((t-ev)/.35)),v=k.smooth((t-ev)/.35);
@@ -54,7 +47,8 @@ export const story={
      const tired=k.smooth((t-k.at('two')+.05)/.3);k.place('dot',{x:-1.42,y:1.5,z:-1.15,s:.92,ry:.1,mood:'happy',mood2:'worried',mk:1-tired,armL:c>.5?'up':'front',armR:c>.5?'front':'front',aimR:c>.5?[0,.25*Math.abs(Math.sin(t*11)),0]:null,look:.5*(1-c),looky:.15,lean:.05*c*Math.sin(t*9)});if(tired>.5&&v<.6)k.on('dot',k.use('sweat','sweat'),[1.0,2.7-.3*((t*1.2)%1),1.0],{s:1.1});
      k.place('boyd',{x:1.4,y:1.4,z:-1.2,s:.86,ry:-.1,mood:'happy',armL:v>.5?'wide':'front',armR:v>.5?'up':'hip',aimR:v>.5?[.12*Math.sin(t*13),0,0]:null,look:-.5*c});
      k.shot({at:[k.lerp(0,-1.0,c),k.lerp(3.35,3.3,c),0],h:k.lerp(k.lerp(11.9,11.3,k.smooth(L/2)),8.4,c),pitch:.11,up:.43})}
-    else{const q=t-s1,sh=k.smooth((t-k.at('nothing')+.1)/.2);k.place('walt',{s:1,ry:.05*Math.sin(t*1.1),mood:'flat',armL:'front',armL2:'wide',armR:'front',armR2:'wide',ak:1-sh,lean:.015*Math.sin(t*1.4),tip:.03});k.shot({at:[0,3.85,0],h:k.lerp(9.4,8.0,q/2.8),pitch:.03,up:.43})}}},
+    else{const q=t-s1,sh=k.smooth((t-k.at('nothing')+.1)/.2);k.place('walt',{s:1,ry:.05*Math.sin(t*1.1),mood:'flat',armL:'front',armL2:'wide',armR:'front',armR2:'wide',ak:1-sh,lean:.015*Math.sin(t*1.4),tip:.03});k.shot({at:[0,3.85,0],h:k.lerp(9.4,8.0,q/2.8),pitch:.03,up:.43})}},
+   over(O,g,t){if(t>O.k.seg(0).t0+3.7)return;O.mid(g,'BASED ON A REAL DILEMMA. NAMES,',515,190,33,{c:'#2b1b33',w:5.6});O.mid(g,'DIALOGUE AND JOKES ARE MADE UP.',515,242,33,{c:'#2b1b33',w:5.6})}},
   // ---- the neighbor at the door. We are the neighbor ----
   door:{at(k,t,L){const bell=k.at('neighbor')-.1,cut=k.at('So')-.12;
     if(t<cut){k.set('peach');const u=k.smooth((t-bell)/.2),j=.22*Math.max(0,Math.sin(Math.min(1,Math.max(0,(t-bell)/.3))*PI));k.use('table','table',{z:.3});k.use('plates','plates',{x:.1,y:1.78,z:1.0,s:.85});k.use('pie','pie1',{x:-2.3,y:1.78,z:.9,s:.7});k.use('pie','pie2',{x:2.3,y:1.78,z:.9,s:.7});k.place('dot',{x:-1.42,y:1.5+j*.7,z:-1.15,s:.92,ry:.1+.2*u,mood:'calm',mood2:'shocked',mk:1-u,armL:'front',armR:'front',look:.8*u,looky:.9*u,eyeK:1+.05*u});k.place('boyd',{x:1.4,y:1.4+j,z:-1.2,s:.86,ry:-.1+.25*u,mood:'happy',armL:'front',armR:t>bell+.35?'up':'front',look:.8*u,looky:.9*u});k.shot({at:[0,3.35,0],h:k.lerp(11.3,10.9,L/2.4),pitch:.11,up:.43});return}
@@ -103,13 +97,10 @@ export const story={
      if(t>=c)k.place('dot',{x:-2.05,z:1.05,s:.8,ry:.5,mood:'worried',armL:'hip',armR:'wide',look:.6,looky:.5});
      k.use('phone','phoneD',{x:1.95+.05*buzz*Math.sin(t*70),y:1.2,z:1.3,ry:-.35,rx:-.12,s:.5,rz:.03*buzz*Math.sin(t*60)},{w:2.75,h:5.02,tex:'chat2'});
      k.shot({at:[0,2.75,0],h:t<c?k.lerp(11.0,10.5,L/2):k.lerp(10.6,11.8,far),pitch:.05,up:.43})}}},
-  // ---- the verdict is yours ----
-  verdict:{at(k,t,L){k.set('mint');const q=k.seg(1).t0-.15,e=k.seg(1).t1+.12,s=t<e-.2?0:t<e?k.smooth((t-e+.2)/.2):Math.max(0,1-(t-e)/.25),b=k.hit(t,e,.35);k.use('cake','cake',{y:-.15,z:-.55,s:[.9,.9*(1-.05*b),.9]});
-    k.place('crumb',{y:2.14,z:-.55,s:1.08,ry:.05,mood:t<q?'calm':'sly',armL:t<q?'up':'high',armL2:'front',ak:t<q?1:t<e-.5?0:t<e-.2?k.smooth((t-e+.5)/.25):1-s,aimL:[-.2,-.1*s,.1],swing:-.5+1.6*s,armR:t<q?'chest':'wide'});if(b>.4)k.use('boom','boom',{x:-1.05,y:3.6,z:1.0,s:.5+.5*(1-b)});
-    if(t<q)k.shot({at:[-.25,3.8,-.4],h:k.lerp(8.8,7.9,L/5),pitch:.05,up:.42});
-    else{const u=k.pop((t-q)/.4);
-     // the hosts on one side, everyone else squeezed together on the other
-     k.place('boyd',{x:-2.65,y:1.8,z:-3.2,ry:.2,s:.92,mood:'worried',armL:'down',armR:'hip',look:.5});k.place('dot',{x:-2.2,z:1.3,ry:.24,s:.9,mood:'angry',armL:'hip',armR:'point',look:.6});
-     k.S.riser.visible=true;k.place('walt',{x:1.5,y:1.8,z:-3.6,ry:-.08,s:.86,mood:'flat',armL:'down',armR:'hip',look:-.5});k.place('lorraine',{x:3.25,y:1.8,z:-3.0,ry:-.2,s:.86,mood:'smug',armL:'chest',armR:'hip',look:-.6,looky:-.3});k.place('nana',{x:2.7,z:-.2,ry:-.3,s:.9,mood:'calm',armL:'front',armR:'cheek',look:-.6});k.place('pip',{x:1.15,z:2.0,ry:-.1,s:.92,mood:'happy',armL:'up',armR:'hip',look:-.5,looky:.3});
-     k.use('title','title2',{x:0,y:9.05,z:-1.2,s:u},{text:"WHO'S THE JERK?",from:9,w:7.6});k.shot({at:[0,3.75,-.4],h:k.lerp(15.3,14.7,(t-q)/4),pitch:.1,up:.47})}}},
+  // ---- the verdict is yours: the opening picture again, with everyone in it alive ----
+  verdict:{at(k,t,L){k.set('mint');const v=k.at('Vote')-.1,u=k.pop(L/.4),q=.68,y=3.75,z=-3.2,w=Math.sin(t*8),rs=(y+.15)/1.95;k.S.riser.visible=true;k.S.riser.scale.y=rs;k.S.riser.position.y=.15*(rs-1);
+    family(k,0,{y,q,z,x:.05,walt:{open:0,look:-.2,looky:-.5},lorraine:{open:.2,looky:-.6,aimL:[.08*w,0,0]},nana:{open:0,looky:-.6,aimR:[.1*Math.sin(t*7),0,0]},pip:{open:.4,hop:.1*Math.abs(Math.sin(t*6)),looky:-.3}});k.use('hat','hat3',{x:.05+.78*q,y:y+1.32*q,z:z+1.0*q,s:.62*q,rz:-.12});
+    k.use('frame0','frame4',{x:0,y:y+3.3*q,z:z+1.35,s:[q*.98,q*.8,q]});
+    k.use('stool','stool6',{x:-1.8,y:-.15,z:1.7,s:[1,.95,1]});k.use('stool','stool7',{x:1.8,y:-.15,z:1.6,s:[.92,.95,.92]});k.place('boyd',{x:-1.8,y:.65,z:1.7,ry:.12,s:.84,mood:'worried',armL:t>v?'wide':'down',armR:t>v?'point':'front',aimR:t>v?[-.25,-.55+.1*Math.sin(t*9),.25]:null,look:0});k.place('dot',{x:1.8,y:.65,z:1.6,ry:-.14,s:.8,mood:'flat',mood2:'angry',mk:1-k.smooth((t-v)/.3),armL:'hip',armR:'hip',look:t>v?0:-.6});
+    k.use('title','title2',{x:0,y:9.75,z:-1.2,s:u},{text:"WHO'S THE JERK?",from:9,w:7.2});k.shot({at:[0,4.55,-.4],h:k.lerp(15.2,14.7,L/4.4),pitch:.07,up:.46})}},
  }};

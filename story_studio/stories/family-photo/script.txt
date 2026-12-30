@@ -1,6 +1,5 @@
 # scene | speaker | gap after, seconds | text.  Use {shown=spoken} when the caption should differ from the voice.
-hook    | boyd     | .50 | Am I the jerk for pulling away from my whole family over a family photo?
-court   | crumb    | .40 | Order! Order in the cake! From the beginning, Boyd.
+hook    | boyd     | .5427 | Am I the jerk for pulling away from my whole family over a family photo?
 dinner  | boyd     | .25 | So, my wife and I host Thanksgiving for my whole family. She cooks for two days. And we tell everyone, don't bring a thing!
 dinner  | walt     | .60 | I brought nothing. As requested.
 door    | boyd     | .20 | End of dinner, a neighbor stops by for a plate. So we run upstairs to say hi.
@@ -19,5 +18,4 @@ chat    | boyd     | .75 | Then somebody uses AI to add me to the photo.
 fix     | boyd     | .35 | Why do I have three arms?
 fix     | dot      | .85 | And where am I?
 hurt    | boyd     | .80 | It's a big joke to them. But it really hurt. I've barely talked to any of them since.
-verdict | crumb    | .30 | So. He hosted the dinner, missed the photo, and now he's keeping his distance.
-verdict | crumb    | 1.6 | Who's the jerk? Vote in the comments.
+verdict | boyd     | 1.9 | So, who's the jerk? Vote in the comments.
