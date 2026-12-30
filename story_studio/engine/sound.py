@@ -39,6 +39,14 @@ def shimmer():
     o=np.zeros(int(1.2*SR))
     for i,f in enumerate((1568,1318.5,1174.7,1046.5,880,784)): x=mallet(f,.6)*.28;k=int(i*.06*SR);o[k:k+len(x)]+=x
     return o
+def bell():
+    o=np.zeros(int(1.8*SR))
+    for s_,f in ((0,784),(.42,622.25)): t=tt(1.3);x=sum(a*np.sin(2*np.pi*f*m*t)*np.exp(-t/d) for m,a,d in((1,.6,.4),(2.76,.18,.16),(5.4,.06,.07)))*np.minimum(1,t/.003);k=int(s_*SR);o[k:k+len(x)]+=x
+    return o
+def buzz():
+    o=np.zeros(int(.8*SR))
+    for s_ in (0,.36): t=tt(.26);x=np.tanh(3*np.sin(2*np.pi*165*t))*np.sin(np.pi*np.clip(t/.26,0,1))**.5*.35;k=int(s_*SR);o[k:k+len(x)]+=x
+    return o
 def shutter():
     o=np.zeros(int(.3*SR))
     for s,a in ((0,1),(.09,.8)): t=tt(.07);x=band(noise(len(t),41),1200,8000)*env(t,.001,.012)*1.4*a;k=int(s*SR);o[k:k+len(x)]+=x

@@ -2,7 +2,9 @@
 
 Funny "Am I the jerk?" cartoon videos for a new TikTok account. Separate from `video_studio/`, which it never touches.
 
-**Status:** the owner picked style 15, vinyl toys, on 2026-12-28. Step 2, one full video (`stories/family-photo/`), is waiting for the owner's answer. The style is not locked yet.
+**Status:** the owner picked style 15, vinyl toys, on 2026-12-28. Step 2, one full video (`stories/family-photo/`), was remade on 2026-12-30 to follow the post closely and is waiting for the owner's answer. The style is not locked yet.
+
+**Read `STORY_RULES.md` before writing any story:** stay true to the post.
 
 - `build.py voice|check|preview|final <story>` makes a video, after `./setup.sh`. `final` takes about half an hour because every frame is drawn in 3D; it can be stopped and run again.
 - `stories/<story>/` holds `script.txt` (who says what), `scenes.js` (what they do), `sfx.txt` (sounds) and `post.md`.
