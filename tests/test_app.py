@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -310,5 +311,18 @@ def test_page_says_when_signals_have_no_data(make_app, lost, sentence):
 def test_signal_rows_follow_the_condition(make_app):
     # ETH/BTC 0.0345 is below its 0.07 target, so its row must read as off.
     body = make_app().test_client().get("/").get_data(as_text=True)
-    eth_row = body[body.index("<h3>ETH/BTC</h3>"):body.index("needs over 0.07")]
+    eth_row = body[body.index(">ETH/BTC</a></h3>"):body.index("needs over 0.07")]
     assert "<b>Off</b>" in eth_row and "<b>On</b>" not in eth_row and 'class="track on"' not in eth_row
+
+
+def test_each_signal_links_to_its_explanation(make_app):
+    client = make_app().test_client()
+    links = re.findall(r'<h3><a href="/methodology#([\w-]+)">', client.get("/").get_data(as_text=True))
+    explained = client.get("/methodology").get_data(as_text=True)
+    assert len(links) == 5 and all(f'id="{key}"' in explained for key in links)
+
+
+def test_home_page_says_what_alt_season_is(make_app):
+    body = make_app().test_client().get("/").get_data(as_text=True)
+    assert "What is alt season?" in body and "altcoin season" in body
+    assert "https://www.tiktok.com/@thealtsignal1" in body

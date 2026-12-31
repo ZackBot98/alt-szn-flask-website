@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 SITE_NAME = "The Alt Signal"
 SAME_AS = (
     "https://t.me/TheAltSignalAlerts",
+    "https://www.tiktok.com/@thealtsignal1",
     "https://github.com/ZackBot98/alt-szn-flask-website",
     "https://buymeacoffee.com/thealtsignal",
 )

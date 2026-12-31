@@ -13,12 +13,13 @@
             <p class="wrap">We changed how some figures are measured in December. <a href="{{ url_for('methodology') }}#changes">See what changed</a> <button type="button" id="notice-close">Got it</button></p>
         </div>
         <script>
-            // Shown until dismissed, and for at most 30 days from the first visit.
+            // Shown until dismissed, for at most 30 days from the first visit, and to nobody after January.
             try {
                 const first = Number(localStorage.getItem('bannerCreated_v2')) || Date.now();
                 localStorage.setItem('bannerCreated_v2', first);
                 document.getElementById('notice').hidden =
-                    localStorage.getItem('bannerDismissed_v2') !== null || Date.now() - first > 30 * 864e5;
+                    localStorage.getItem('bannerDismissed_v2') !== null || Date.now() - first > 30 * 864e5
+                    || Date.now() > Date.UTC(2027, 1, 1);
             } catch (e) { /* storage blocked: leave it hidden */ }
         </script>
 {% endblock %}
@@ -85,7 +86,7 @@
             {% for row in conditions %}
             <li class="{{ 'on' if row.met }}">
                 <div class="what">
-                    <h3>{{ row.label }}</h3>
+                    <h3><a href="{{ url_for('methodology') }}#{{ row.key|replace('_', '-') }}">{{ row.label }}</a></h3>
                     <p>{{ about[row.key] }}</p>
                 </div>
                 {{ signal_bar(row, target_at) }}
@@ -97,6 +98,13 @@
             </li>
             {% endfor %}
         </ul>
+    </section>
+
+    <section class="wrap signals" aria-labelledby="what-title">
+        <div class="lede">
+            <h2 id="what-title">What is alt season?</h2>
+            <p>Alt season, or altcoin season, is a stretch when most altcoins do better than Bitcoin. There is no official definition. The well-known Altcoin Season Index looks back 90 days. We look back 30 days and also check four other signals, so our answer can differ from it. <a href="{{ url_for('methodology') }}">How we decide</a></p>
+        </div>
     </section>
 
     <section class="charts" aria-labelledby="charts-title">

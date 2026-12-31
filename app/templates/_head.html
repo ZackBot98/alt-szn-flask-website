@@ -10,9 +10,7 @@
     {%- if page.description %}
     <meta name="description" content="{{ page.description }}">
     {%- endif %}
-    {%- if page.robots %}
-    <meta name="robots" content="{{ page.robots }}">
-    {%- endif %}
+    <meta name="robots" content="{{ page.robots or 'max-image-preview:large' }}">
     {%- if page.path is not none %}
     <link rel="canonical" href="{{ site_url }}{{ page.path }}">
 

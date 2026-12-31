@@ -123,7 +123,7 @@ def test_loading_page_is_not_noindexed(make_app):
     resp = make_app(refresh=False).test_client().get("/")
     head = parse(resp)
     assert resp.status_code == 503
-    assert head.content("name", "robots") == []
+    assert "noindex" not in " ".join(head.content("name", "robots"))
     assert head.link("canonical") == [f"{SITE}/"]
 
 
