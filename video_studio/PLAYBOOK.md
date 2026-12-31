@@ -10,24 +10,39 @@ The owner approved one look and wants every video to match it: the colors, fonts
 ## Weekly rhythm (Eastern time)
 | Day | Type | `type` | Color | Idea |
 |---|---|---|---|---|
-| Mon, Wed | Data | `data` | violet | One surprising number from `pull_data.py` |
+| Mon | Data | `data` | violet | One surprising number from `pull_data.py` |
 | Tue | News explained | `news` | blue | The biggest crypto story of the week, in plain words |
 | Thu, Sun | True story | `story` | teal | A real event with a hook, a twist and an ending |
 | Fri | Week in numbers | `numbers` | green | Who won and lost this week, and whether it is alt season |
-| Sat | Scam alert | `scam` | orange | A real scam, how it worked and how to spot it |
+| Wed, Sat | Scam or crypto crime | `scam` | orange | A real case: who, how much, how it worked, how to spot it. Follow court cases with labeled updates |
 
 If a much bigger story breaks, it wins over the table.
+
+Four of the seven days are true stories and scams on purpose: among the top crypto videos those did best, and far more people care about money, crime and loss than about an index. Even on data days, open with what the number means for a person's money.
+
+## The first five seconds
+The owner asked on 2026-12-30 for more viewers, and ten researchers looked into it. Nothing guarantees views, but time watched counts most, and people decide in the first five seconds. So, in every video:
+1. **The first line is about 10 words** and ends by second 3.5 (4.5 at most, when it holds a long number). Open with a person, a sum or a consequence, not a crypto term.
+2. **The second line is a new surprise** in its own scene, usually a `dark` one, starting by second 4.6. Never a definition, a date, a place or "In 2011". Those go on screen as a `tag()`, or later.
+3. **Something large moves from frame one**, and no picture stands still for long. Move things inside the scene; do not add cuts just for speed.
+4. **Frame one is also the cover:** it says what the video is about in plain words, readable with the sound off. No `src()` line or logo in the first scene; put the source in the second.
+5. **The headline does not read the voice aloud.** It adds to it.
+6. **Every number is right from its first frame.** A headline or total never counts up from a smaller number, because people screenshot and leave halfway.
+7. **Short beats complete.** 55 to 70 spoken words, 20 to 30 seconds of narration; a true story may take 40. Cut the weakest line, then read it again.
+8. **No two videos in a row open alike.** Change the first picture, the props and the shape of the first line. TikTok looks for accounts that mass-produce AI videos, and money advice is one of its named topics.
+
+`opening.py <slug>` measures 1, 2, 3 and 7. `atm-scam-save` and `two-guesses-left` are the models for an opening; the older videos open too slowly.
 
 ## Steps
 1. `./setup.sh` (about a minute the first time).
 2. Run `python3 buffer.py status`. It lists every video ever made, posted or waiting, with the story each one tells. **Buffer is the complete record**, because a scheduled run usually cannot save `topics.md`; stories from before Buffer come from `topics.md`. Never tell a story twice (see "Same story twice"). If a post there shows ERROR, tell the owner.
 3. `.cache/venv/bin/python pull_data.py` (1 to 5 minutes, so run it in the background), then search the news. Pick one topic. **Before making anything**, start `videos/<slug>/post.md` with its `**Story:**` line and run `python3 buffer.py story <slug>`. If it stops you, pick another topic or make it an update.
 4. Verify every fact (rules below). Write `videos/<slug>/script.txt`, plus `data.json` if numbers are charted.
-5. `.cache/venv/bin/python build.py voice <slug>`, then `build.py check <slug>`. Aim for 30 to 45 seconds; the logo ending adds 3.5. Give the last line a gap of .55, because the logo follows it. Every number and name must be heard correctly; if not, reword the line or its `{shown=spoken}` text (write ATM, not A T M).
+5. `.cache/venv/bin/python build.py voice <slug>`, then `build.py check <slug>`. Aim for 20 to 30 seconds, up to 40 for a true story (see "The first five seconds"); the logo ending adds 3.5. Give the last line a gap of .55, because the logo follows it. Every number and name must be heard correctly; if not, reword the line or its `{shown=spoken}` text (write ATM, not A T M).
 6. Write `videos/<slug>/scenes.js`. Start it with `const VIDEO={look:'season',type:'<type from the table>',dark:['<scene>','<scene>']}`. The type sets the color, and `dark` lists the one or two scenes on navy. The last scene is always `end`, drawn with `endCard()`, and never dark, because the logo ending continues from it. Use the existing videos as models: `extreme-fear-streak` (data), `new-year-1000` (numbers), `quantum-bitcoin` (news), `two-guesses-left` (story), `atm-scam-save` (scam).
 7. `build.py preview <slug>` and **look at the sheet**. Fix overlaps, clipped text, empty scenes, and text or shapes too close in color to what is behind them. Preview exact moments with `build.py preview <slug> 3.2,14.5`.
-8. `build.py final <slug>`. Run it in the background; it takes one to two minutes. It adds the animated logo to the end by itself.
-9. Finish `videos/<slug>/post.md`: a `**Post:**` line, the `**Story:**` line, sources with links, and a `**Check before posting:**` line for anything you could not confirm. That line keeps the video a draft, so leave it out only when nothing is open. The post line is the caption plus 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
+8. `build.py final <slug>`. Run it in the background; it takes one to two minutes. It adds the animated logo to the end by itself. Then `.cache/venv/bin/python opening.py <slug>`: fix whatever it marks FIX and render again. If one line still fails after two tries, go on and tell the owner which one.
+9. Finish `videos/<slug>/post.md`: a `**Post:**` line, the `**Story:**` line, sources with links, and a `**Check before posting:**` line for anything you could not confirm. That line keeps the video a draft, so leave it out only when nothing is open. The post line names the subject in plain words (say Bitcoin, not only "$300 million"), ends with one real question when it fits, and has 3 to 5 hashtags, 150 characters or fewer in total; TikTok allows no more than 5 hashtags.
    - **Look up hashtags every day** (the owner asked for this): search the web for what is trending on TikTok now, in general and for crypto. Add a trending one only if the video is really about it. Most days none will fit, and that is fine: never use one just because it is popular.
    - **Mix topic and broad tags** (the owner asked for this on 2026-12-29). Use 5 when they fit: two or three on the topic (`#bitcoin`, `#crypto`, and one exact one such as `#scamalert`, `#storytime` or `#quantumcomputing`), and two or three of the most popular broad ones that fit the video. The biggest money tags in December 2026 were `#money`, `#finance`, `#investing` and `#stocks`; `#economy`, `#business` and `#tech` are fine too. Check now and then whether those are still the biggest.
    - Broad still has to be true: `#stocks` only if the video mentions stocks or the wider market, `#economy` only if it touches prices, rates or jobs. Skip empty ones like `#fyp`.
@@ -61,8 +76,8 @@ The owner asked for this on 2026-12-29: **never post the same story twice, but w
 
 **An update says so in three places**, and the tool checks all three:
 - The caption starts with `Update:` (instead of `Breaking:`).
-- One of the first two spoken lines says it, with when we first told it: "Update. On Tuesday, we told you Mt. Gox moved its Bitcoin."
-- The first scene shows the label under the source line: `tag('Update',80,310)`, with the headline moved down: `head(...,1,{size:100,y:435})`.
+- One of the first two spoken lines says it. Say the new fact first: "Mt. Gox just explained its $1.66 billion move. This is an update to our Tuesday story."
+- The first scene shows the label above the headline, with the headline a little lower: `tag('Update',80,222)` and `head(...,1,{y:372})`.
 
 Lead with what is new, and give the old story one sentence. If the update shows that the earlier video was wrong, say that plainly in the video too, and tell the owner first.
 
@@ -78,7 +93,7 @@ A separate scheduled task looks for breaking news every morning and evening (the
 
 Rumors, price predictions, analyst opinions, company announcements and single-outlet scoops never count. A story we already told counts only if the new development passes all three points by itself; then it is an update. If unsure, it is not breaking.
 
-**Making it.** Same steps, template and fact rules, type `news`, 20 to 35 seconds. Say what happened, when, what it means for an ordinary holder, and what is not known yet. Give no cause unless an official source states it. Put the date and time (Eastern) of any price on screen. The caption may start with "Breaking:", or with "Update:" when it is one.
+**Making it.** Same steps, template and fact rules, type `news`, 20 to 30 seconds of narration. Say what happened, when, what it means for an ordinary holder, and what is not known yet. Give no cause unless an official source states it. Put the date and time (Eastern) of any price on screen. The caption may start with "Breaking:", or with "Update:" when it is one.
 
 **Posting.** Right before you schedule, search once more: if the story changed, fix the video or stop. Then `python3 buffer.py draft <slug>` and `python3 buffer.py breaking <slug>`, which posts it about 15 minutes later, keeps 45 minutes from other posts and never makes a fourth post in a day. An open question in `post.md` still keeps it a draft; then tell the owner plainly that it is urgent and needs their eyes.
 
@@ -108,12 +123,15 @@ Rumors, price predictions, analyst opinions, company announcements and single-ou
 - Build charts from blocks where you can: `column()` for bars, `block()` for grids, `cube()` for the logo's cube, `bars()` for long lists.
 - Text on your own box goes through `panel(x,y,w,h,color,()=>{...})`, which picks a readable text color. Do the same for text on props: draw it in the prop's own callback.
 - Headlines are set by `head()`. Keep `y` at 345 or more when the scene has a `src()` line.
-- Keep content inside x 80 to 952 and y 180 to 1345. TikTok's buttons cover the rest.
+- Keep content inside x 80 to 952 and y 180 to 1345. TikTok's buttons cover the rest, and probably part of the right edge too, so keep key words and numbers left of x 900 (`max:820` on headlines).
 
 ## Deliver
 1. `python3 buffer.py draft <slug>` once. It saves the video in the owner's Buffer as a TikTok draft with the post text. TikTok's AI-generated label is off, because the owner asked for that on 2026-12-29. TikTok requires the label for realistic-looking AI scenes or people and for AI versions of a real person's voice, so never make those; the template's block people and plain narrator are fine.
 2. `python3 buffer.py schedule <slug>` once. It lets the draft post by itself today at 6:30pm Eastern, or 4:30pm if something else posts around then. It leaves the video a draft if `post.md` has an open question or no time is left today. Never remove an open question just to get a video scheduled, and never post, queue or schedule in Buffer in any other way.
 3. Touch only today's video in Buffer. The owner's other posts, and anything they moved, edited or deleted, stay as they are.
 4. Send the owner `out/<slug>/<slug>.mp4` in two or three lines: what it is, **when it posts or why it is waiting for them**, and the source links. If it is waiting, include the post text. A Buffer failure never stops this: pass on exactly what it said.
+
+## How the videos are doing
+`python3 buffer.py stats` shows views, average seconds watched, likes, comments and shares for every posted video. On Sundays, add two lines to the owner's message: the week's best and worst video by views, and the average seconds watched. Do not change the approach because of one video or one week. Judge after about 30 videos have each been up for a week, and act only when one type does at least twice as well as another.
 
 If something blocks you, say exactly what. Never schedule or send a video that failed a check.

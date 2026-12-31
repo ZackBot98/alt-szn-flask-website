@@ -3,6 +3,7 @@
 The owner asked for automatic posting on 2026-12-28. A video with an open question in post.md stays a draft.
 
   python3 buffer.py status         is TikTok connected, and every recent video: when it was made (Eastern), when it posts or posted, and its story
+  python3 buffer.py stats          views, seconds watched, likes, comments and shares of every posted video
   python3 buffer.py story <slug>   is this story new? Reads post.md; run it before making the video. draft and schedule check it again
   python3 buffer.py draft <slug>   upload out/<slug>/<slug>.mp4 and save it as a draft, with the text from post.md
   python3 buffer.py text <slug>    put the new text from post.md on a draft that is already there; the video stays
@@ -61,6 +62,17 @@ def status():
         t, made = when(p), datetime.fromisoformat(p['createdAt'].replace('Z', '+00:00')).astimezone(NY)
         print(f"  made {made:%Y-%m-%d %H:%M}  {p['status']:10} {t.strftime('%a %b %d %I:%M %p ET') if t else '':24} {o['story'] or '(no story note)'}  /  {words(p['text'])[:90]}", p['externalLink'] or '', 'ERROR: ' + p['error']['message'] if p['error'] else '')
     print('Told before Buffer was used:'); [print(f"  {o['when']:%Y-%m-%d}  {o['story']}") for o in told[len(there):]]
+
+def stats():
+    org, channel = tiktok(); sent = [p for p in posts(org, channel) if p['status'] == 'sent']
+    print('Posted (Eastern)   views  avg seconds  likes  comments  shares  numbers from')
+    for i in range(0, len(sent), 20):
+        part = sent[i:i + 20]
+        r = ask('query(' + ','.join(f'$a{n}:PostInput!' for n in range(len(part))) + '){' + ' '.join(f'a{n}:post(input:$a{n}){{metricsUpdatedAt metrics{{type value}}}}' for n in range(len(part))) + '}', **{f'a{n}': dict(id=p['id']) for n, p in enumerate(part)})
+        for n, p in enumerate(part):
+            q = r[f'a{n}']; m = {x['type']: x['value'] for x in q['metrics'] or []}; read = q['metricsUpdatedAt'] and datetime.fromisoformat(q['metricsUpdatedAt'].replace('Z', '+00:00')).astimezone(NY)
+            if not m or not read or read < when(p): print(f"{when(p):%Y-%m-%d %H:%M}   no numbers yet                                                  {words(p['text'])[:60]}"); continue
+            print(f"{when(p):%Y-%m-%d %H:%M} {m.get('views', 0):7.0f} {m.get('averageTimeWatched', 0):12.1f} {m.get('reactions', 0):6.0f} {m.get('comments', 0):9.0f} {m.get('shares', 0):7.0f}  {read:%b %d %H:%M}   {words(p['text'])[:60]}")
 
 def when(p):
     t = p['sentAt'] or p['dueAt']
@@ -204,6 +216,7 @@ def draft(slug):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a == ['status']: status()
+    elif a == ['stats']: stats()
     elif len(a) == 2 and a[0] == 'story': print(check_story(a[1], posts(*tiktok()), early=True))
     elif len(a) == 2 and a[0] == 'draft': draft(a[1])
     elif len(a) == 2 and a[0] == 'text': retext(a[1])
